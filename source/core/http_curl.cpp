@@ -221,7 +221,7 @@ CURL* makeHandle(Lease& lease, const std::string& url, const std::string& userAg
     curl_easy_setopt(h, CURLOPT_XFERINFOFUNCTION, progressCb);
     curl_easy_setopt(h, CURLOPT_XFERINFODATA, &progress);
     curl_easy_setopt(h, CURLOPT_SHARE, sharedState());
-    curl_easy_setopt(h, CURLOPT_DNS_CACHE_TIMEOUT, kDnsCacheTimeout);  // the default minute meant fresh lookups all the time
+    curl_easy_setopt(h, CURLOPT_DNS_CACHE_TIMEOUT, kDnsCacheTimeout);  // Android can change networks; avoid keeping DNS answers stale for too long.
     curl_easy_setopt(h, CURLOPT_TCP_KEEPALIVE, 1L);
     curl_easy_setopt(h, CURLOPT_USERAGENT, userAgent.c_str());
     curl_easy_setopt(h, CURLOPT_FOLLOWLOCATION, 1L);
