@@ -161,7 +161,8 @@ private:
 
     WorkQueue net_{networkThreads()};
 #ifdef __ANDROID__
-    WorkQueue imageNet_{1};
+    // Keep image requests off the browsing queue, but allow two thumbnails to load at once.
+    WorkQueue imageNet_{2};
 #endif
     static int networkThreads();
     WorkQueue files_{1};
