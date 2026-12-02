@@ -20,6 +20,20 @@ namespace mm {
 
 namespace {
 
+// Keep the original transport tuning for Switch and desktop. Android uses a lighter
+// mobile-network profile: shorter DNS caching for network changes and fewer range streams.
+#ifdef __ANDROID__
+constexpr long kCurlBufferSize = 256L * 1024L;
+constexpr long kDnsCacheTimeout = 60L;
+constexpr uint64_t kParallelDownloadThreshold = 16ULL * 1024 * 1024;
+constexpr size_t kParallelDownloadConnections = 2;
+#else
+constexpr long kCurlBufferSize = 512L * 1024L;
+constexpr long kDnsCacheTimeout = 600L;
+constexpr uint64_t kParallelDownloadThreshold = 8ULL * 1024 * 1024;
+constexpr size_t kParallelDownloadConnections = 4;
+#endif
+
 struct CurlGlobal {
     CurlGlobal() { curl_global_init(CURL_GLOBAL_DEFAULT); }
     ~CurlGlobal() { curl_global_cleanup(); }
@@ -201,13 +215,13 @@ CURL* makeHandle(Lease& lease, const std::string& url, const std::string& userAg
     if (*progress.cancelled) throw std::runtime_error("cancelled");
     CURL* h = lease.fresh();
     curl_easy_setopt(h, CURLOPT_URL, url.c_str());
-    curl_easy_setopt(h, CURLOPT_BUFFERSIZE, 512L * 1024L);
+    curl_easy_setopt(h, CURLOPT_BUFFERSIZE, kCurlBufferSize);
     curl_easy_setopt(h, CURLOPT_NOSIGNAL, 1L);  // required with threads (DNS timeouts use signals otherwise)
     curl_easy_setopt(h, CURLOPT_NOPROGRESS, 0L);
     curl_easy_setopt(h, CURLOPT_XFERINFOFUNCTION, progressCb);
     curl_easy_setopt(h, CURLOPT_XFERINFODATA, &progress);
     curl_easy_setopt(h, CURLOPT_SHARE, sharedState());
-    curl_easy_setopt(h, CURLOPT_DNS_CACHE_TIMEOUT, 600L);  // the default minute meant fresh lookups all the time
+    curl_easy_setopt(h, CURLOPT_DNS_CACHE_TIMEOUT, kDnsCacheTimeout);  // the default minute meant fresh lookups all the time
     curl_easy_setopt(h, CURLOPT_TCP_KEEPALIVE, 1L);
     curl_easy_setopt(h, CURLOPT_USERAGENT, userAgent.c_str());
     curl_easy_setopt(h, CURLOPT_FOLLOWLOCATION, 1L);
@@ -300,8 +314,8 @@ std::string CurlHttpClient::get(const std::string& url) {
 }
 
 void CurlHttpClient::download(const std::string& url, const fs::path& dest, const DownloadProgressFn& progress) {
-    constexpr uint64_t parallelThreshold = 8ULL * 1024 * 1024;
-    constexpr size_t connectionCount = 4;
+    constexpr uint64_t parallelThreshold = kParallelDownloadThreshold;
+    constexpr size_t connectionCount = kParallelDownloadConnections;
 
     fs::create_directories(dest.parent_path());
     auto part = dest;
