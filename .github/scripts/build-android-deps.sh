@@ -194,7 +194,7 @@ cmake_build nghttp2 "$SRC/nghttp2" \
     -DBUILD_STATIC_LIBS=ON \
     -DENABLE_HPACK_TOOLS=OFF \
     -DENABLE_EXAMPLES=OFF \
-    -DENABLE_TESTS=OFF \
+    -DBUILD_TESTING=OFF \
     -DENABLE_DOC=OFF
 
 echo "========== 9. CURL (HTTP/2) =========="
