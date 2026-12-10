@@ -34,7 +34,9 @@ MyModsPage::MyModsPage() : brls::Box(brls::Axis::ROW) {
     left->setLineColor(ui::line());
     auto* header = ui::hbox();
     header->setMargins(0, 28, 10, 6);  // right: lines up with the rows
-    header->addView(ui::label("Load order", 22, ui::text()));
+    header->setLineBottom(2);
+    header->setLineColor(ui::accent());
+    header->addView(ui::label("Load order", 22, ui::paper()));
     header->addView(ui::grow());
     header->addView(ui::label("top of the list wins", 15, ui::muted()));
     left->addView(header);
@@ -132,7 +134,7 @@ void MyModsPage::rebuild() {
     auto addPendingRows = [&] {
         auto pending = st.pendingInstalls(st.game());
         if (pending.empty()) return;
-        auto* head = ui::label("Downloaded, not installed", 16, ui::muted());
+        auto* head = ui::label("Downloaded, not installed", 16, ui::accent());
         head->setMargins(16, 0, 8, 6);
         list_->addView(head);
         for (const auto& p : pending) {
@@ -209,7 +211,7 @@ void MyModsPage::rebuild() {
         pill->setCornerRadius(15);
         pill->setMarginLeft(10);
         pill->setBackgroundColor(m->enabled ? ui::accent() : ui::line());
-        pill->addView(ui::label(m->enabled ? "On" : "Off", 15, m->enabled ? nvgRGB(0x10, 0x28, 0x2d) : ui::muted()));
+        pill->addView(ui::label(m->enabled ? "On" : "Off", 15, m->enabled ? ui::paperInk() : ui::muted()));
         row->addView(pill);
 
         row->getFocusEvent()->subscribe([this, id, row](brls::View*) {

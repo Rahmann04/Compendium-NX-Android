@@ -119,8 +119,10 @@ AddModsPage::AddModsPage() : brls::Box(brls::Axis::ROW) {
     left->setPadding(20, 14, 0, 16);
     left->setLineRight(1);
     left->setLineColor(ui::line());
-    auto* title = ui::label("Add mods", 22, ui::text());
+    auto* title = ui::label("Add mods", 23, ui::paper());
     title->setWidthPercentage(100);
+    title->setLineBottom(2);
+    title->setLineColor(ui::accent());
     title->setMargins(0, 6, 10, 6);
     left->addView(title);
     list_ = ui::vbox();
@@ -227,8 +229,10 @@ void AddModsPage::rebuild() {
     clearPane();
 
     auto section = [this](const std::string& text) {
-        auto* l = ui::label(text, 15, ui::muted());
-        l->setMargins(10, 0, 8, 6);
+        auto* l = ui::label(text, 15, ui::accent());
+        l->setLineBottom(1);
+        l->setLineColor(ui::accent());
+        l->setMargins(10, 0, 10, 6);
         list_->addView(l);
     };
     section("From SD card · switch/Compendium/inbox");
