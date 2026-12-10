@@ -20,13 +20,14 @@ namespace mm {
 
 namespace {
 
-// Keep the original transport tuning for Switch and desktop. Android uses a lighter
-// mobile-network profile: shorter DNS caching for network changes and fewer range streams.
+// Keep Android transfer buffers and range concurrency aligned with the desktop profile.
+// Large files use up to four range streams when the server supports them; otherwise the
+// existing single-stream fallback remains in place.
 #ifdef __ANDROID__
-constexpr long kCurlBufferSize = 256L * 1024L;
+constexpr long kCurlBufferSize = 512L * 1024L;
 constexpr long kDnsCacheTimeout = 60L;
-constexpr uint64_t kParallelDownloadThreshold = 16ULL * 1024 * 1024;
-constexpr size_t kParallelDownloadConnections = 2;
+constexpr uint64_t kParallelDownloadThreshold = 8ULL * 1024 * 1024;
+constexpr size_t kParallelDownloadConnections = 4;
 #else
 constexpr long kCurlBufferSize = 512L * 1024L;
 constexpr long kDnsCacheTimeout = 600L;
