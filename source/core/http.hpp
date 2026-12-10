@@ -57,9 +57,12 @@ public:
     void cancelAll() override { cancelled_ = true; }
 
 private:
+    int64_t contentLengthAndRange(const std::string& url, std::string* finalUrl,
+                                  bool* supportsRanges);
     std::string userAgent_;
     std::string caBundle_;
     std::atomic<bool> cancelled_{false};
+    std::atomic<uint64_t> lastDownloadSpeedBps_{0};
 };
 
 

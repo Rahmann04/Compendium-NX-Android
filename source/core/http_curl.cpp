@@ -29,12 +29,10 @@ namespace {
 constexpr long kCurlBufferSize = 512L * 1024L;
 constexpr long kDnsCacheTimeout = 60L;
 constexpr uint64_t kParallelDownloadThreshold = 8ULL * 1024 * 1024;
-constexpr size_t kParallelDownloadConnections = 4;
 #else
 constexpr long kCurlBufferSize = 512L * 1024L;
 constexpr long kDnsCacheTimeout = 600L;
 constexpr uint64_t kParallelDownloadThreshold = 8ULL * 1024 * 1024;
-constexpr size_t kParallelDownloadConnections = 4;
 #endif
 
 struct CurlGlobal {
@@ -275,13 +273,17 @@ bool transient(CURLcode rc) {
     }
 }
 
-// `attempt` sets up and runs the request, returning curl's result; it runs again once after a
-// transient failure.
+// Retry one transient transport failure after a short backoff. Keep the delay
+// cancellation-aware so leaving the screen or shutting down does not wait on a timer.
 template <typename Attempt>
 CURLcode withRetry(const std::atomic<bool>& cancelled, Attempt attempt) {
     auto rc = attempt(0);
-    if (rc != CURLE_OK && transient(rc) && !cancelled) rc = attempt(1);
-    return rc;
+    if (rc == CURLE_OK || !transient(rc) || cancelled) return rc;
+
+    for (int waited = 0; waited < 300 && !cancelled; waited += 25)
+        std::this_thread::sleep_for(std::chrono::milliseconds(25));
+    if (cancelled) return rc;
+    return attempt(1);
 }
 
 void check(CURL* h, CURLcode rc) {
@@ -322,7 +324,6 @@ std::string CurlHttpClient::get(const std::string& url) {
 
 void CurlHttpClient::download(const std::string& url, const fs::path& dest, const DownloadProgressFn& progress) {
     constexpr uint64_t parallelThreshold = kParallelDownloadThreshold;
-    constexpr size_t connectionCount = kParallelDownloadConnections;
 
     fs::create_directories(dest.parent_path());
     auto part = dest;
@@ -387,8 +388,11 @@ void CurlHttpClient::download(const std::string& url, const fs::path& dest, cons
     if (cancelled_) throw std::runtime_error("cancelled");
 
     int64_t fileSize = -1;
+    std::string finalUrl;
+    bool supportsRanges = false;
     try {
-        fileSize = contentLength(url);
+        // One 0-0 request supplies size, range support, and the post-redirect URL.
+        fileSize = contentLengthAndRange(url, &finalUrl, &supportsRanges);
     } catch (...) {
         if (cancelled_) throw;
     }
@@ -396,16 +400,19 @@ void CurlHttpClient::download(const std::string& url, const fs::path& dest, cons
     bool parallelDone = false;
 
     if (fileSize >= static_cast<int64_t>(parallelThreshold) && !cancelled_) {
-        std::string finalUrl;
         try {
-            auto probe = getRange(url, 0, 0, &finalUrl);
-            if (probe.size() == 1 && !finalUrl.empty()) {
+            if (supportsRanges && !finalUrl.empty()) {
                 const uint64_t total = static_cast<uint64_t>(fileSize);
 
-                // Scale concurrency with file size: avoid opening four streams for files
-                // where connection setup would cost more than the parallelism saves.
-                const size_t connectionCount = total < 32ULL * 1024 * 1024 ? 2
+                // Use file size for the initial concurrency. Later downloads adapt to the
+                // last successful parallel transfer's measured throughput.
+                size_t connectionCount = total < 32ULL * 1024 * 1024 ? 2
                     : total < 128ULL * 1024 * 1024 ? 3 : 4;
+                const uint64_t previousSpeed = lastDownloadSpeedBps_.load();
+                if (previousSpeed > 0 && previousSpeed < 512ULL * 1024)
+                    connectionCount = std::min<size_t>(connectionCount, 2);
+                else if (previousSpeed > 0 && previousSpeed < 3ULL * 1024 * 1024)
+                    connectionCount = std::min<size_t>(connectionCount, 3);
 
                 const int fd = ::open(part.string().c_str(), O_CREAT | O_TRUNC | O_WRONLY, 0666);
                 if (fd < 0) throw std::runtime_error("cannot create temporary download file");
@@ -417,13 +424,16 @@ void CurlHttpClient::download(const std::string& url, const fs::path& dest, cons
 
                 std::atomic<bool> localCancelled{false};
                 std::atomic<bool> callbackCancelled{false};
-                std::atomic<bool> failed{false};
                 std::vector<std::atomic<uint64_t>> workerDone(connectionCount);
+                std::vector<std::atomic<bool>> rangeComplete(connectionCount);
+                for (size_t i = 0; i < connectionCount; ++i) {
+                    workerDone[i].store(0);
+                    rangeComplete[i].store(false);
+                }
                 std::mutex progressMutex;
-                std::mutex errorMutex;
-                std::exception_ptr workerError;
                 std::vector<std::thread> workers;
                 workers.reserve(connectionCount);
+                const auto transferStarted = std::chrono::steady_clock::now();
 
                 const uint64_t chunkSize = (total + connectionCount - 1) / connectionCount;
 
@@ -454,47 +464,47 @@ void CurlHttpClient::download(const std::string& url, const fs::path& dest, cons
                                 bool rangeDone = false;
                                 std::string lastError;
 
-                                // Retry only this segment. A transient failure no longer
-                                // discards bytes already received by the other workers.
-                                for (int attempt = 0; attempt < 2 && !rangeDone; ++attempt) {
+                                // Retry this segment independently. A failed worker must not
+                                // cancel healthy workers; each retry overwrites only its own range.
+                                for (int attempt = 0; attempt < 3 && !rangeDone; ++attempt) {
                                     if (cancelled_ || localCancelled) break;
                                     writer.written = 0;
                                     header = RangeHeader{};
                                     workerDone[i].store(0);
 
-                                    const auto rc = withRetry(cancelled_, [&](int) {
-                                        writer.written = 0;
-                                        header = RangeHeader{};
-                                        h = makeHandle(lease, finalUrl, userAgent_, caBundle_, prog);
-                                        curl_easy_setopt(h, CURLOPT_RANGE, range.c_str());
-                                        curl_easy_setopt(h, CURLOPT_ACCEPT_ENCODING, "identity");
-                                        curl_easy_setopt(h, CURLOPT_HTTP_CONTENT_DECODING, 0L);
-                                        curl_easy_setopt(h, CURLOPT_HEADERFUNCTION, rangeHeaderCb);
-                                        curl_easy_setopt(h, CURLOPT_HEADERDATA, &header);
-                                        curl_easy_setopt(h, CURLOPT_WRITEFUNCTION, writeRangeToFile);
-                                        curl_easy_setopt(h, CURLOPT_WRITEDATA, &writer);
-                                        curl_easy_setopt(h, CURLOPT_TIMEOUT, 0L);
-                                        return curl_easy_perform(h);
-                                    });
-
-                                    if (rc != CURLE_OK) {
-                                        lastError = std::string("range transfer failed: ") + curl_easy_strerror(rc);
-                                        if (attempt == 0 && transient(rc)) {
-                                            std::this_thread::sleep_for(std::chrono::milliseconds(300));
-                                            continue;
-                                        }
-                                        throw std::runtime_error(lastError);
-                                    }
+                                    h = makeHandle(lease, finalUrl, userAgent_, caBundle_, prog);
+                                    curl_easy_setopt(h, CURLOPT_RANGE, range.c_str());
+                                    curl_easy_setopt(h, CURLOPT_ACCEPT_ENCODING, "identity");
+                                    curl_easy_setopt(h, CURLOPT_HTTP_CONTENT_DECODING, 0L);
+                                    curl_easy_setopt(h, CURLOPT_HEADERFUNCTION, rangeHeaderCb);
+                                    curl_easy_setopt(h, CURLOPT_HEADERDATA, &header);
+                                    curl_easy_setopt(h, CURLOPT_WRITEFUNCTION, writeRangeToFile);
+                                    curl_easy_setopt(h, CURLOPT_WRITEDATA, &writer);
+                                    curl_easy_setopt(h, CURLOPT_TIMEOUT, 0L);
+                                    const auto rc = curl_easy_perform(h);
 
                                     long status = 0;
                                     curl_easy_getinfo(h, CURLINFO_RESPONSE_CODE, &status);
-                                    if (status == 429 || status >= 500) {
-                                        lastError = "range server temporarily unavailable (HTTP " + std::to_string(status) + ")";
-                                        if (attempt == 0) {
-                                            std::this_thread::sleep_for(std::chrono::milliseconds(500));
+
+                                    const bool retryableStatus = status == 408 || status == 425 ||
+                                        status == 429 || status >= 500;
+                                    if (rc != CURLE_OK || retryableStatus) {
+                                        lastError = rc != CURLE_OK
+                                            ? std::string("range transfer failed: ") + curl_easy_strerror(rc)
+                                            : "range server temporarily unavailable (HTTP " + std::to_string(status) + ")";
+                                        const bool retryable = retryableStatus ||
+                                            (rc != CURLE_OK && transient(rc));
+                                        if (retryable && attempt < 2 && !cancelled_ && !localCancelled) {
+                                            // Exponential backoff with a small per-worker offset to
+                                            // avoid every connection retrying at exactly the same time.
+                                            const int delayMs = 300 * (1 << attempt) + static_cast<int>((i * 37) % 120);
+                                            for (int waited = 0; waited < delayMs &&
+                                                 !cancelled_ && !localCancelled; waited += 25)
+                                                std::this_thread::sleep_for(std::chrono::milliseconds(25));
                                             continue;
                                         }
-                                        throw HttpStatusError(status);
+                                        if (retryableStatus) throw HttpStatusError(status);
+                                        throw std::runtime_error(lastError);
                                     }
 
                                     if (status != 206 || !header.valid ||
@@ -505,15 +515,14 @@ void CurlHttpClient::download(const std::string& url, const fs::path& dest, cons
 
                                     rangeDone = true;
                                     workerDone[i].store(expected);
+                                    rangeComplete[i].store(true);
                                 }
 
                                 if (!rangeDone && !cancelled_ && !localCancelled)
                                     throw std::runtime_error(lastError.empty() ? "range transfer was not completed" : lastError);
                             } catch (...) {
-                                failed.store(true);
-                                localCancelled.store(true);
-                                std::lock_guard lock(errorMutex);
-                                if (!workerError) workerError = std::current_exception();
+                                // Leave this range incomplete; the recovery pass below retries it.
+                                // Do not cancel healthy sibling workers for a segment-local failure.
                             }
                         });
                     }
@@ -529,10 +538,98 @@ void CurlHttpClient::download(const std::string& url, const fs::path& dest, cons
                 for (auto& worker : workers)
                     if (worker.joinable()) worker.join();
 
-                const bool cancelled = cancelled_ || callbackCancelled;
-                const bool success = !failed && !cancelled &&
-                    std::all_of(workerDone.begin(), workerDone.end(),
-                                [](const std::atomic<uint64_t>& n) { return n.load() > 0; });
+                // Recover only incomplete ranges in the same temporary file. Completed
+                // ranges remain untouched; a retry starts at that range's first byte.
+                if (!cancelled_ && !callbackCancelled && !localCancelled) {
+                    for (size_t i = 0; i < connectionCount; ++i) {
+                        const uint64_t from = i * chunkSize;
+                        if (from >= total) break;
+                        const uint64_t to = std::min(total - 1, from + chunkSize - 1);
+                        const uint64_t expected = to - from + 1;
+                        if (rangeComplete[i].load()) continue;
+
+                        try {
+                            RangeWriter writer{fd, from, expected};
+                            RangeHeader header;
+                            Progress prog{&cancelled_};
+                            prog.fn = &progress;
+                            prog.localCancelled = &localCancelled;
+                            prog.progressMutex = &progressMutex;
+                            prog.workerDone = workerDone.data();
+                            prog.workerCount = connectionCount;
+                            prog.workerIndex = i;
+                            prog.totalBytes = total;
+                            prog.callbackCancelled = &callbackCancelled;
+
+                            Lease lease;
+                            CURL* h = nullptr;
+                            const auto range = std::to_string(from) + "-" + std::to_string(to);
+                            bool rangeDone = false;
+
+                            for (int attempt = 0; attempt < 3 && !rangeDone; ++attempt) {
+                                if (cancelled_ || localCancelled) break;
+                                writer.written = 0;
+                                header = RangeHeader{};
+                                workerDone[i].store(0);
+
+                                h = makeHandle(lease, finalUrl, userAgent_, caBundle_, prog);
+                                curl_easy_setopt(h, CURLOPT_RANGE, range.c_str());
+                                curl_easy_setopt(h, CURLOPT_ACCEPT_ENCODING, "identity");
+                                curl_easy_setopt(h, CURLOPT_HTTP_CONTENT_DECODING, 0L);
+                                curl_easy_setopt(h, CURLOPT_HEADERFUNCTION, rangeHeaderCb);
+                                curl_easy_setopt(h, CURLOPT_HEADERDATA, &header);
+                                curl_easy_setopt(h, CURLOPT_WRITEFUNCTION, writeRangeToFile);
+                                curl_easy_setopt(h, CURLOPT_WRITEDATA, &writer);
+                                curl_easy_setopt(h, CURLOPT_TIMEOUT, 0L);
+                                const auto rc = curl_easy_perform(h);
+
+                                long status = 0;
+                                curl_easy_getinfo(h, CURLINFO_RESPONSE_CODE, &status);
+                                const bool retryableStatus = status == 408 || status == 425 ||
+                                    status == 429 || status >= 500;
+                                if (rc != CURLE_OK || retryableStatus) {
+                                    const bool retryable = retryableStatus ||
+                                        (rc != CURLE_OK && transient(rc));
+                                    if (retryable && attempt < 2 && !cancelled_ && !localCancelled) {
+                                        const int delayMs = 350 * (1 << attempt) +
+                                            static_cast<int>((i * 53) % 150);
+                                        for (int waited = 0; waited < delayMs &&
+                                             !cancelled_ && !localCancelled; waited += 25)
+                                            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+                                        continue;
+                                    }
+                                    break;
+                                }
+
+                                if (status != 206 || !header.valid ||
+                                    header.from != from || header.to != to ||
+                                    header.total != total || writer.written != expected)
+                                    break;
+
+                                rangeDone = true;
+                                workerDone[i].store(expected);
+                                rangeComplete[i].store(true);
+                            }
+                            // An unsuccessful recovery leaves this range incomplete; the
+                            // final completeness check safely falls back to a single-stream download.
+                        } catch (...) {
+                            // Keep the file open and let the final completeness check decide.
+                        }
+                    }
+                }
+
+                const bool cancelled = cancelled_ || callbackCancelled || localCancelled;
+                bool allRangesDone = true;
+                for (size_t i = 0; i < connectionCount; ++i) {
+                    const uint64_t from = i * chunkSize;
+                    if (from >= total) break;
+                    const uint64_t expected = std::min(total - 1, from + chunkSize - 1) - from + 1;
+                    if (!rangeComplete[i].load() || workerDone[i].load() != expected) {
+                        allRangesDone = false;
+                        break;
+                    }
+                }
+                const bool success = allRangesDone && !cancelled;
 
                 if (::close(fd) != 0 && success) {
                     discard();
@@ -546,6 +643,11 @@ void CurlHttpClient::download(const std::string& url, const fs::path& dest, cons
 
                 if (success) {
                     parallelDone = true;
+                    const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
+                        std::chrono::steady_clock::now() - transferStarted).count();
+                    if (elapsed > 0)
+                        lastDownloadSpeedBps_.store(
+                            static_cast<uint64_t>((total * 1000000ULL) / static_cast<uint64_t>(elapsed)));
                 } else {
                     discard();
                 }
@@ -608,42 +710,66 @@ std::string CurlHttpClient::getRange(const std::string& url, uint64_t from, uint
 }
 
 int64_t CurlHttpClient::contentLength(const std::string& url) {
-    // Ask for the first byte only: "Content-Range: bytes 0-0/<total>" gives the size even from
-    // servers whose HEAD replies leave it out (Wix file hosting does). If a server ignores the
-    // range, stop reading after the first chunk and use Content-Length.
+    return contentLengthAndRange(url, nullptr, nullptr);
+}
+
+int64_t CurlHttpClient::contentLengthAndRange(const std::string& url,
+                                               std::string* finalUrl,
+                                               bool* supportsRanges) {
+    // A single-byte range request provides the size and verifies range support.
+    // If the server ignores Range, stop after a small amount of data and use Content-Length.
     struct State {
         int64_t total = -1, length = -1;
         size_t received = 0;
     } st;
+    if (supportsRanges) *supportsRanges = false;
     Progress prog{&cancelled_};
     Lease lease;
-    withRetry(cancelled_, [&](int) {
+    CURL* h = nullptr;
+    const auto rc = withRetry(cancelled_, [&](int) {
         st = State{};
-        CURL* h = makeHandle(lease, url, userAgent_, caBundle_, prog);
+        h = makeHandle(lease, url, userAgent_, caBundle_, prog);
         curl_easy_setopt(h, CURLOPT_RANGE, "0-0");
+        curl_easy_setopt(h, CURLOPT_ACCEPT_ENCODING, "identity");
         curl_easy_setopt(h, CURLOPT_TIMEOUT, 20L);
         curl_easy_setopt(h, CURLOPT_HEADERDATA, &st);
         curl_easy_setopt(h, CURLOPT_HEADERFUNCTION, +[](char* buf, size_t size, size_t n, void* ud) -> size_t {
-            auto* s = static_cast<State*>(ud);
+            auto* state = static_cast<State*>(ud);
             std::string line(buf, size * n);
             auto lower = line;
             for (auto& c : lower) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-            if (lower.rfind("http/", 0) == 0) *s = State{};  // a new response (after a redirect)
+            if (lower.rfind("http/", 0) == 0) *state = State{};
             if (lower.rfind("content-range:", 0) == 0) {
                 auto slash = lower.rfind('/');
-                if (slash != std::string::npos && std::isdigit(static_cast<unsigned char>(lower[slash + 1]))) s->total = std::stoll(lower.substr(slash + 1));
+                if (slash != std::string::npos &&
+                    std::isdigit(static_cast<unsigned char>(lower[slash + 1])))
+                    state->total = std::stoll(lower.substr(slash + 1));
             }
-            if (lower.rfind("content-length:", 0) == 0) s->length = std::stoll(lower.substr(15));
+            if (lower.rfind("content-length:", 0) == 0)
+                state->length = std::stoll(lower.substr(15));
             return size * n;
         });
         curl_easy_setopt(h, CURLOPT_WRITEDATA, &st);
         curl_easy_setopt(h, CURLOPT_WRITEFUNCTION, +[](char*, size_t size, size_t n, void* ud) -> size_t {
-            auto* s = static_cast<State*>(ud);
-            s->received += size * n;
-            return s->received > 4096 ? 0 : size * n;  // abort: the server is sending the whole file
+            auto* state = static_cast<State*>(ud);
+            state->received += size * n;
+            return state->received > 4096 ? 0 : size * n;
         });
-        return curl_easy_perform(h);  // an abort above is expected; use whatever headers arrived
+        return curl_easy_perform(h);
     });
+
+    if (rc != CURLE_OK && rc != CURLE_WRITE_ERROR)
+        check(h, rc);
+
+    long status = 0;
+    if (h) curl_easy_getinfo(h, CURLINFO_RESPONSE_CODE, &status);
+    if (supportsRanges)
+        *supportsRanges = status == 206 && st.total > 0 && st.received == 1;
+    if (finalUrl && h) {
+        char* effective = nullptr;
+        curl_easy_getinfo(h, CURLINFO_EFFECTIVE_URL, &effective);
+        *finalUrl = effective ? effective : url;
+    }
     return st.total > 0 ? st.total : st.length > 1 ? st.length : -1;
 }
 
