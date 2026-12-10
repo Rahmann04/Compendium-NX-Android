@@ -24,7 +24,7 @@ PaperTransition::~PaperTransition() {
 void PaperTransition::play() {
     if (progress_.isRunning()) progress_.stop();
     progress_.reset(0.0f);
-    progress_.addStep(1.0f, 360, brls::EasingFunction::quadraticOut);
+    progress_.addStep(1.0f, 720, brls::EasingFunction::quadraticInOut);
     progress_.setTickCallback([this] {
         if (hasParent()) getParent()->invalidate();
     });
