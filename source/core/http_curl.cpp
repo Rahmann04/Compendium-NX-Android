@@ -29,12 +29,10 @@ namespace {
 constexpr long kCurlBufferSize = 512L * 1024L;
 constexpr long kDnsCacheTimeout = 60L;
 constexpr uint64_t kParallelDownloadThreshold = 8ULL * 1024 * 1024;
-constexpr size_t kParallelDownloadConnections = 4;
 #else
 constexpr long kCurlBufferSize = 512L * 1024L;
 constexpr long kDnsCacheTimeout = 600L;
 constexpr uint64_t kParallelDownloadThreshold = 8ULL * 1024 * 1024;
-constexpr size_t kParallelDownloadConnections = 4;
 #endif
 
 struct CurlGlobal {
@@ -326,7 +324,6 @@ std::string CurlHttpClient::get(const std::string& url) {
 
 void CurlHttpClient::download(const std::string& url, const fs::path& dest, const DownloadProgressFn& progress) {
     constexpr uint64_t parallelThreshold = kParallelDownloadThreshold;
-    constexpr size_t connectionCount = kParallelDownloadConnections;
 
     fs::create_directories(dest.parent_path());
     auto part = dest;
@@ -391,8 +388,11 @@ void CurlHttpClient::download(const std::string& url, const fs::path& dest, cons
     if (cancelled_) throw std::runtime_error("cancelled");
 
     int64_t fileSize = -1;
+    std::string finalUrl;
+    bool supportsRanges = false;
     try {
-        fileSize = contentLength(url);
+        // One 0-0 request supplies size, range support, and the post-redirect URL.
+        fileSize = contentLengthAndRange(url, &finalUrl, &supportsRanges);
     } catch (...) {
         if (cancelled_) throw;
     }
@@ -400,16 +400,19 @@ void CurlHttpClient::download(const std::string& url, const fs::path& dest, cons
     bool parallelDone = false;
 
     if (fileSize >= static_cast<int64_t>(parallelThreshold) && !cancelled_) {
-        std::string finalUrl;
         try {
-            auto probe = getRange(url, 0, 0, &finalUrl);
-            if (probe.size() == 1 && !finalUrl.empty()) {
+            if (supportsRanges && !finalUrl.empty()) {
                 const uint64_t total = static_cast<uint64_t>(fileSize);
 
-                // Scale concurrency with file size: avoid opening four streams for files
-                // where connection setup would cost more than the parallelism saves.
-                const size_t connectionCount = total < 32ULL * 1024 * 1024 ? 2
+                // Use file size for the initial concurrency. Later downloads adapt to the
+                // last successful parallel transfer's measured throughput.
+                size_t connectionCount = total < 32ULL * 1024 * 1024 ? 2
                     : total < 128ULL * 1024 * 1024 ? 3 : 4;
+                const uint64_t previousSpeed = lastDownloadSpeedBps_.load();
+                if (previousSpeed > 0 && previousSpeed < 512ULL * 1024)
+                    connectionCount = std::min<size_t>(connectionCount, 2);
+                else if (previousSpeed > 0 && previousSpeed < 3ULL * 1024 * 1024)
+                    connectionCount = std::min<size_t>(connectionCount, 3);
 
                 const int fd = ::open(part.string().c_str(), O_CREAT | O_TRUNC | O_WRONLY, 0666);
                 if (fd < 0) throw std::runtime_error("cannot create temporary download file");
@@ -430,6 +433,7 @@ void CurlHttpClient::download(const std::string& url, const fs::path& dest, cons
                 std::mutex progressMutex;
                 std::vector<std::thread> workers;
                 workers.reserve(connectionCount);
+                const auto transferStarted = std::chrono::steady_clock::now();
 
                 const uint64_t chunkSize = (total + connectionCount - 1) / connectionCount;
 
@@ -639,6 +643,11 @@ void CurlHttpClient::download(const std::string& url, const fs::path& dest, cons
 
                 if (success) {
                     parallelDone = true;
+                    const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
+                        std::chrono::steady_clock::now() - transferStarted).count();
+                    if (elapsed > 0)
+                        lastDownloadSpeedBps_.store(
+                            static_cast<uint64_t>((total * 1000000ULL) / static_cast<uint64_t>(elapsed)));
                 } else {
                     discard();
                 }
@@ -701,42 +710,66 @@ std::string CurlHttpClient::getRange(const std::string& url, uint64_t from, uint
 }
 
 int64_t CurlHttpClient::contentLength(const std::string& url) {
-    // Ask for the first byte only: "Content-Range: bytes 0-0/<total>" gives the size even from
-    // servers whose HEAD replies leave it out (Wix file hosting does). If a server ignores the
-    // range, stop reading after the first chunk and use Content-Length.
+    return contentLengthAndRange(url, nullptr, nullptr);
+}
+
+int64_t CurlHttpClient::contentLengthAndRange(const std::string& url,
+                                               std::string* finalUrl,
+                                               bool* supportsRanges) {
+    // A single-byte range request provides the size and verifies range support.
+    // If the server ignores Range, stop after a small amount of data and use Content-Length.
     struct State {
         int64_t total = -1, length = -1;
         size_t received = 0;
     } st;
+    if (supportsRanges) *supportsRanges = false;
     Progress prog{&cancelled_};
     Lease lease;
-    withRetry(cancelled_, [&](int) {
+    CURL* h = nullptr;
+    const auto rc = withRetry(cancelled_, [&](int) {
         st = State{};
-        CURL* h = makeHandle(lease, url, userAgent_, caBundle_, prog);
+        h = makeHandle(lease, url, userAgent_, caBundle_, prog);
         curl_easy_setopt(h, CURLOPT_RANGE, "0-0");
+        curl_easy_setopt(h, CURLOPT_ACCEPT_ENCODING, "identity");
         curl_easy_setopt(h, CURLOPT_TIMEOUT, 20L);
         curl_easy_setopt(h, CURLOPT_HEADERDATA, &st);
         curl_easy_setopt(h, CURLOPT_HEADERFUNCTION, +[](char* buf, size_t size, size_t n, void* ud) -> size_t {
-            auto* s = static_cast<State*>(ud);
+            auto* state = static_cast<State*>(ud);
             std::string line(buf, size * n);
             auto lower = line;
             for (auto& c : lower) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-            if (lower.rfind("http/", 0) == 0) *s = State{};  // a new response (after a redirect)
+            if (lower.rfind("http/", 0) == 0) *state = State{};
             if (lower.rfind("content-range:", 0) == 0) {
                 auto slash = lower.rfind('/');
-                if (slash != std::string::npos && std::isdigit(static_cast<unsigned char>(lower[slash + 1]))) s->total = std::stoll(lower.substr(slash + 1));
+                if (slash != std::string::npos &&
+                    std::isdigit(static_cast<unsigned char>(lower[slash + 1])))
+                    state->total = std::stoll(lower.substr(slash + 1));
             }
-            if (lower.rfind("content-length:", 0) == 0) s->length = std::stoll(lower.substr(15));
+            if (lower.rfind("content-length:", 0) == 0)
+                state->length = std::stoll(lower.substr(15));
             return size * n;
         });
         curl_easy_setopt(h, CURLOPT_WRITEDATA, &st);
         curl_easy_setopt(h, CURLOPT_WRITEFUNCTION, +[](char*, size_t size, size_t n, void* ud) -> size_t {
-            auto* s = static_cast<State*>(ud);
-            s->received += size * n;
-            return s->received > 4096 ? 0 : size * n;  // abort: the server is sending the whole file
+            auto* state = static_cast<State*>(ud);
+            state->received += size * n;
+            return state->received > 4096 ? 0 : size * n;
         });
-        return curl_easy_perform(h);  // an abort above is expected; use whatever headers arrived
+        return curl_easy_perform(h);
     });
+
+    if (rc != CURLE_OK && rc != CURLE_WRITE_ERROR)
+        check(h, rc);
+
+    long status = 0;
+    if (h) curl_easy_getinfo(h, CURLINFO_RESPONSE_CODE, &status);
+    if (supportsRanges)
+        *supportsRanges = status == 206 && st.total > 0 && st.received == 1;
+    if (finalUrl && h) {
+        char* effective = nullptr;
+        curl_easy_getinfo(h, CURLINFO_EFFECTIVE_URL, &effective);
+        *finalUrl = effective ? effective : url;
+    }
     return st.total > 0 ? st.total : st.length > 1 ? st.length : -1;
 }
 
