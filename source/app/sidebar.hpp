@@ -20,6 +20,7 @@ public:
     std::function<void()> onSwitchGame;
 
     void setExpanded(bool expanded);
+    void onWindowSizeChanged() override;
     bool expanded() const { return expanded_; }
     void setActive(Page page);
     void refresh();  // game name, version, free space, mod count

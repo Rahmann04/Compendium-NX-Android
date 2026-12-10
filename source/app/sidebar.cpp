@@ -37,8 +37,17 @@ void launchP5R() {
 }
 #endif
 
-constexpr float kExpandedWidth = 300;
-constexpr float kCollapsedWidth = 76;
+float expandedWidth() {
+    const float width = brls::Application::contentWidth;
+    if (width < 520.0f) return 168.0f;
+    if (width < 760.0f) return 208.0f;
+    if (width < 1000.0f) return 248.0f;
+    return 300.0f;
+}
+
+float collapsedWidth() {
+    return brls::Application::contentWidth < 520.0f ? 56.0f : 76.0f;
+}
 }  // namespace
 
 brls::Box* Sidebar::makeRow(const char* icon, const std::string& text, brls::Label** iconOut, brls::Label** textOut) {
@@ -64,7 +73,7 @@ brls::Box* Sidebar::makeRow(const char* icon, const std::string& text, brls::Lab
 }
 
 Sidebar::Sidebar() : brls::Box(brls::Axis::COLUMN) {
-    setWidth(kExpandedWidth);
+    setWidth(expandedWidth());
     setBackgroundColor(ui::sidebarBg());
     setPadding(20, 10, 16, 10);
     setLineRight(1);
@@ -168,7 +177,7 @@ void Sidebar::setExpanded(bool expanded) {
     if (expanded == expanded_) return;
     expanded_ = expanded;
     auto vis = expanded ? brls::Visibility::VISIBLE : brls::Visibility::GONE;
-    setWidth(expanded ? kExpandedWidth : kCollapsedWidth);
+    setWidth(expanded ? expandedWidth() : collapsedWidth());
     gameName_->getParent()->setVisibility(vis);
 #ifdef __ANDROID__
     if (playText_) playText_->setVisibility(vis);
@@ -178,6 +187,11 @@ void Sidebar::setExpanded(bool expanded) {
         i.text->setVisibility(vis);
         i.badge->setVisibility(vis);
     }
+}
+
+void Sidebar::onWindowSizeChanged() {
+    brls::Box::onWindowSizeChanged();
+    setWidth(expanded_ ? expandedWidth() : collapsedWidth());
 }
 
 void Sidebar::refresh() {
