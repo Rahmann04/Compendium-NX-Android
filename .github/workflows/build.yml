@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [fix/android-search-pagination, optimization/android-network-apk]
+    branches: [fix/android-search-pagination]
   workflow_dispatch:
 
 permissions:
