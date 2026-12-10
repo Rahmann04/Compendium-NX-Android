@@ -185,13 +185,27 @@ cmake_build libssh2 "$SRC/libssh2" \
     -DBUILD_EXAMPLES=OFF \
     -DBUILD_TESTING=OFF
 
-echo "========== 8. CURL =========="
+echo "========== 8. NGHTTP2 =========="
+fetch_tag nghttp2 https://github.com/nghttp2/nghttp2.git v1.68.0
+
+cmake_build nghttp2 "$SRC/nghttp2" \
+    -DENABLE_LIB_ONLY=ON \
+    -DENABLE_APP=OFF \
+    -DENABLE_HPACK_TOOLS=OFF \
+    -DENABLE_EXAMPLES=OFF \
+    -DENABLE_TESTS=OFF \
+    -DENABLE_DOC=OFF
+
+echo "========== 9. CURL (HTTP/2) =========="
 fetch_tag curl https://github.com/curl/curl.git curl-8_23_0
 
 cmake_build curl "$SRC/curl" \
     -DBUILD_CURL_EXE=OFF \
     -DBUILD_TESTING=OFF \
     -DCURL_USE_OPENSSL=ON \
+    -DUSE_NGHTTP2=ON \
+    -DNGHTTP2_INCLUDE_DIR="$PREFIX/include" \
+    -DNGHTTP2_LIBRARY="$PREFIX/lib/libnghttp2.a" \
     -DCURL_USE_LIBSSH2=ON \
     -DCURL_USE_LIBPSL=OFF \
     -DCURL_ZLIB=ON \
@@ -247,7 +261,7 @@ cmake_build libarchive "$SRC/libarchive" \
 echo "========== VERIFIKASI LIBRARY =========="
 for lib in \
     libz.a libbz2.a liblz4.a liblzma.a libzstd.a \
-    libssl.a libcrypto.a libssh2.a libcurl.a libarchive.a
+    libssl.a libcrypto.a libssh2.a libnghttp2.a libcurl.a libarchive.a
 do
     if [[ ! -f "$PREFIX/lib/$lib" ]]; then
         echo "ERROR: Library tidak ditemukan: $PREFIX/lib/$lib" >&2

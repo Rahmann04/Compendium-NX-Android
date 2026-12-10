@@ -224,6 +224,10 @@ CURL* makeHandle(Lease& lease, const std::string& url, const std::string& userAg
     curl_easy_setopt(h, CURLOPT_DNS_CACHE_TIMEOUT, kDnsCacheTimeout);  // Android can change networks; avoid keeping DNS answers stale for too long.
     curl_easy_setopt(h, CURLOPT_TCP_KEEPALIVE, 1L);
     curl_easy_setopt(h, CURLOPT_USERAGENT, userAgent.c_str());
+#ifdef __ANDROID__
+    // Prefer HTTP/2 over TLS when the server supports it; libcurl falls back to HTTP/1.1.
+    curl_easy_setopt(h, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_2TLS);
+#endif
     curl_easy_setopt(h, CURLOPT_FOLLOWLOCATION, 1L);
     curl_easy_setopt(h, CURLOPT_MAXREDIRS, 10L);
     curl_easy_setopt(h, CURLOPT_CONNECTTIMEOUT, 20L);
