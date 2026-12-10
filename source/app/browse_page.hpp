@@ -29,6 +29,7 @@ public:
     ~BrowsePage() override;
 
     brls::View* getDefaultFocus() override;
+    void onLayout() override;
 
 private:
     int rowCount() const { return static_cast<int>(items_.size()); }
@@ -72,6 +73,8 @@ private:
     std::vector<ModRow*> rows_;
     int generation_ = 0;  // bumped whenever rows_ is rebuilt; stale image callbacks check it
 
+    brls::Box* left_ = nullptr;
+    bool stackedLayout_ = false;
     brls::Label* title_ = nullptr;
     brls::Label* count_ = nullptr;
     brls::ScrollingFrame* scroll_ = nullptr;

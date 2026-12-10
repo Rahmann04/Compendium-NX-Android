@@ -110,8 +110,11 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
     setGrow(1);
 
     // Left: list
-    auto* left = ui::vbox();
-    left->setWidth(500);
+    left_ = ui::vbox();
+    auto* left = left_;
+    left->setWidthPercentage(43);
+    left->setMinWidth(300);
+    left->setMaxWidth(540);
     left->setShrink(0);
     left->setPadding(20, 6, 0, 10);
     left->setLineRight(1);
@@ -143,9 +146,11 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
 
     auto* header = ui::hbox();
     header->setMargins(0, 18, 10, 12);
+    header->setLineBottom(2);
+    header->setLineColor(ui::accent());
     // The title takes the free space itself; a separate spacer left it measured too narrow.
     // Fixed widths: a label whose text changes after layout keeps its first measurement.
-    title_ = ui::label("", 22, ui::text());
+    title_ = ui::label("", 23, ui::paper());
     title_->setWidth(300);
     count_ = ui::label("", 15, ui::muted());
     count_->setWidth(130);
@@ -194,6 +199,8 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
     pane_->setGrow(1);
     pane_->setPadding(24, 30, 20, 30);
     pane_->setBackgroundColor(ui::panelBg());
+    pane_->setLineLeft(2);
+    pane_->setLineColor(ui::accent());
     addView(pane_);
 
     sink_ = new ui::FocusSink();
@@ -299,6 +306,40 @@ BrowsePage::~BrowsePage() {
     *alive_ = false;
     if (previewDelay_) brls::cancelDelay(previewDelay_);
     AppState::get().libraryChanged()->unsubscribe(libSub_);
+}
+
+
+void BrowsePage::onLayout() {
+    // A two-column preview is useful on landscape/tablet screens, but becomes cramped
+    // on narrow portrait displays. Stack the list above the preview below this width.
+    const bool stacked = getWidth() < 860.0f;
+    if (stacked == stackedLayout_) return;
+
+    stackedLayout_ = stacked;
+    setAxis(stacked ? brls::Axis::COLUMN : brls::Axis::ROW);
+    if (stacked) {
+        left_->setWidth(brls::View::AUTO);
+        left_->setHeightPercentage(44);
+        left_->setMinHeight(220);
+        left_->setMaxHeightPercentage(52);
+        left_->setShrink(0);
+        pane_->setWidth(brls::View::AUTO);
+        pane_->setHeight(brls::View::AUTO);
+        pane_->setMinHeight(260);
+        pane_->setGrow(1);
+        pane_->setPadding(16, 20, 16, 20);
+    } else {
+        left_->setHeight(brls::View::AUTO);
+        left_->setWidthPercentage(43);
+        left_->setMinWidth(300);
+        left_->setMaxWidth(540);
+        left_->setShrink(0);
+        pane_->setWidth(brls::View::AUTO);
+        pane_->setHeight(brls::View::AUTO);
+        pane_->setMinHeight(brls::View::AUTO);
+        pane_->setGrow(1);
+        pane_->setPadding(24, 30, 20, 30);
+    }
 }
 
 brls::View* BrowsePage::getDefaultFocus() {
