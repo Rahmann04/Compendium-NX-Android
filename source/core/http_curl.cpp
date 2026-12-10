@@ -421,11 +421,13 @@ void CurlHttpClient::download(const std::string& url, const fs::path& dest, cons
 
                 std::atomic<bool> localCancelled{false};
                 std::atomic<bool> callbackCancelled{false};
-                std::atomic<bool> failed{false};
                 std::vector<std::atomic<uint64_t>> workerDone(connectionCount);
+                std::vector<std::atomic<bool>> rangeComplete(connectionCount);
+                for (size_t i = 0; i < connectionCount; ++i) {
+                    workerDone[i].store(0);
+                    rangeComplete[i].store(false);
+                }
                 std::mutex progressMutex;
-                std::mutex errorMutex;
-                std::exception_ptr workerError;
                 std::vector<std::thread> workers;
                 workers.reserve(connectionCount);
 
@@ -509,16 +511,14 @@ void CurlHttpClient::download(const std::string& url, const fs::path& dest, cons
 
                                     rangeDone = true;
                                     workerDone[i].store(expected);
+                                    rangeComplete[i].store(true);
                                 }
 
                                 if (!rangeDone && !cancelled_ && !localCancelled)
                                     throw std::runtime_error(lastError.empty() ? "range transfer was not completed" : lastError);
                             } catch (...) {
-                                failed.store(true);
-                                // Do not cancel sibling workers for a segment-local failure.
-                                // localCancelled is reserved for user/progress cancellation.
-                                std::lock_guard lock(errorMutex);
-                                if (!workerError) workerError = std::current_exception();
+                                // Leave this range incomplete; the recovery pass below retries it.
+                                // Do not cancel healthy sibling workers for a segment-local failure.
                             }
                         });
                     }
@@ -534,10 +534,98 @@ void CurlHttpClient::download(const std::string& url, const fs::path& dest, cons
                 for (auto& worker : workers)
                     if (worker.joinable()) worker.join();
 
-                const bool cancelled = cancelled_ || callbackCancelled;
-                const bool success = !failed && !cancelled &&
-                    std::all_of(workerDone.begin(), workerDone.end(),
-                                [](const std::atomic<uint64_t>& n) { return n.load() > 0; });
+                // Recover only incomplete ranges in the same temporary file. Completed
+                // ranges remain untouched; a retry starts at that range's first byte.
+                if (!cancelled_ && !callbackCancelled && !localCancelled) {
+                    for (size_t i = 0; i < connectionCount; ++i) {
+                        const uint64_t from = i * chunkSize;
+                        if (from >= total) break;
+                        const uint64_t to = std::min(total - 1, from + chunkSize - 1);
+                        const uint64_t expected = to - from + 1;
+                        if (rangeComplete[i].load()) continue;
+
+                        try {
+                            RangeWriter writer{fd, from, expected};
+                            RangeHeader header;
+                            Progress prog{&cancelled_};
+                            prog.fn = &progress;
+                            prog.localCancelled = &localCancelled;
+                            prog.progressMutex = &progressMutex;
+                            prog.workerDone = workerDone.data();
+                            prog.workerCount = connectionCount;
+                            prog.workerIndex = i;
+                            prog.totalBytes = total;
+                            prog.callbackCancelled = &callbackCancelled;
+
+                            Lease lease;
+                            CURL* h = nullptr;
+                            const auto range = std::to_string(from) + "-" + std::to_string(to);
+                            bool rangeDone = false;
+
+                            for (int attempt = 0; attempt < 3 && !rangeDone; ++attempt) {
+                                if (cancelled_ || localCancelled) break;
+                                writer.written = 0;
+                                header = RangeHeader{};
+                                workerDone[i].store(0);
+
+                                h = makeHandle(lease, finalUrl, userAgent_, caBundle_, prog);
+                                curl_easy_setopt(h, CURLOPT_RANGE, range.c_str());
+                                curl_easy_setopt(h, CURLOPT_ACCEPT_ENCODING, "identity");
+                                curl_easy_setopt(h, CURLOPT_HTTP_CONTENT_DECODING, 0L);
+                                curl_easy_setopt(h, CURLOPT_HEADERFUNCTION, rangeHeaderCb);
+                                curl_easy_setopt(h, CURLOPT_HEADERDATA, &header);
+                                curl_easy_setopt(h, CURLOPT_WRITEFUNCTION, writeRangeToFile);
+                                curl_easy_setopt(h, CURLOPT_WRITEDATA, &writer);
+                                curl_easy_setopt(h, CURLOPT_TIMEOUT, 0L);
+                                const auto rc = curl_easy_perform(h);
+
+                                long status = 0;
+                                curl_easy_getinfo(h, CURLINFO_RESPONSE_CODE, &status);
+                                const bool retryableStatus = status == 408 || status == 425 ||
+                                    status == 429 || status >= 500;
+                                if (rc != CURLE_OK || retryableStatus) {
+                                    const bool retryable = retryableStatus ||
+                                        (rc != CURLE_OK && transient(rc));
+                                    if (retryable && attempt < 2 && !cancelled_ && !localCancelled) {
+                                        const int delayMs = 350 * (1 << attempt) +
+                                            static_cast<int>((i * 53) % 150);
+                                        for (int waited = 0; waited < delayMs &&
+                                             !cancelled_ && !localCancelled; waited += 25)
+                                            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+                                        continue;
+                                    }
+                                    break;
+                                }
+
+                                if (status != 206 || !header.valid ||
+                                    header.from != from || header.to != to ||
+                                    header.total != total || writer.written != expected)
+                                    break;
+
+                                rangeDone = true;
+                                workerDone[i].store(expected);
+                                rangeComplete[i].store(true);
+                            }
+                            // An unsuccessful recovery leaves this range incomplete; the
+                            // final completeness check safely falls back to a single-stream download.
+                        } catch (...) {
+                            // Keep the file open and let the final completeness check decide.
+                        }
+                    }
+                }
+
+                const bool cancelled = cancelled_ || callbackCancelled || localCancelled;
+                bool allRangesDone = true;
+                for (size_t i = 0; i < connectionCount; ++i) {
+                    const uint64_t from = i * chunkSize;
+                    if (from >= total) break;
+                    const uint64_t expected = std::min(total - 1, from + chunkSize - 1) - from + 1;
+                    if (!rangeComplete[i].load() || workerDone[i].load() != expected) {
+                        allRangesDone = false;
+                        break;
+                    }
+                }
+                const bool success = allRangesDone && !cancelled;
 
                 if (::close(fd) != 0 && success) {
                     discard();
