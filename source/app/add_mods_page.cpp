@@ -175,12 +175,12 @@ void AddModsPage::onLayout() {
         left_->setMinWidth(brls::View::AUTO);
         left_->setMaxWidth(brls::View::AUTO);
         left_->setHeightPercentage(44);
-        left_->setMinHeight(220);
+        left_->setMinHeight(150);
         left_->setMaxHeightPercentage(52);
         left_->setShrink(0);
         pane_->setWidth(brls::View::AUTO);
         pane_->setHeight(brls::View::AUTO);
-        pane_->setMinHeight(260);
+        pane_->setMinHeight(180);
         pane_->setGrow(1);
         pane_->setPadding(16, 20, 16, 20);
     } else {
