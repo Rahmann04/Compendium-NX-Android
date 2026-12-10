@@ -92,17 +92,17 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     scroll->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);
     writeRuntimeLog("INFO", "HOME_PAGE", "SCROLL_FRAME_CONFIG_SUCCESS");
 
-    auto* eyebrow = ui::label("COMPENDIUM  /  MOD MANAGER", 13, ui::accent());
+    auto* eyebrow = ui::label("COMPENDIUM  /  PHANTOM MOD ARCHIVE", 13, ui::accent());
     eyebrow->setWidthPercentage(100);
     content->addView(eyebrow);
     writeRuntimeLog("INFO", "HOME_PAGE", "EYEBROW_CREATED");
 
-    auto* title = ui::label("Your mod library", 30, ui::paper());
+    auto* title = ui::label("YOUR MOD LIBRARY", 34, ui::paper());
     title->setWidthPercentage(100);
     title->setMarginTop(5);
-    title->setLineBottom(2);
+    title->setLineBottom(4);
     title->setLineColor(ui::accent());
-    title->setMargins(5, 0, 14, 0);
+    title->setMargins(5, 0, 18, 0);
     content->addView(title);
     writeRuntimeLog("INFO", "HOME_PAGE", "HEADER_CREATED");
 
@@ -123,16 +123,17 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
 
     writeRuntimeLog("INFO", "HOME_PAGE", "HERO_CARD_CREATE_BEGIN");
     auto* hero = ui::vbox();
-    hero->setPadding(22, 22, 22, 22);
+    hero->setPadding(24, 24, 24, 24);
     hero->setBackgroundColor(ui::panelBg());
-    hero->setLineLeft(4);
+    hero->setLineLeft(7);
+    hero->setLineTop(2);
     hero->setLineColor(ui::accent());
     hero->setMarginBottom(18);
 
     writeRuntimeLog("INFO", "HOME_PAGE", "HERO_CARD_STYLE_READY");
-    auto* gameLabel = ui::label("CURRENT GAME", 12, ui::accent());
+    auto* gameLabel = ui::label("NOW PLAYING  /  CURRENT GAME", 12, ui::accent());
     hero->addView(gameLabel);
-    auto* gameName = ui::label(std::string(info.displayName), 25, ui::paper());
+    auto* gameName = ui::label(std::string(info.displayName), 29, ui::paper());
     gameName->setWidthPercentage(100);
     gameName->setMarginTop(5);
     hero->addView(gameName);
@@ -156,7 +157,7 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     writeRuntimeLog("INFO", "HOME_PAGE", "STATS_CARDS_CREATED");
 
     writeRuntimeLog("INFO", "HOME_PAGE", "QUICK_ACCESS_SECTION_BEGIN");
-    auto* section = ui::label("QUICK ACCESS", 13, ui::accent());
+    auto* section = ui::label("QUICK ACCESS  //  OPERATIONS", 14, ui::accent());
     section->setWidthPercentage(100);
     section->setLineBottom(1);
     section->setLineColor(ui::line());
@@ -170,14 +171,16 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
         writeRuntimeLog("INFO", "HOME_PAGE", "QUICK_ACCESS_ROW_CREATE_BEGIN");
         auto* row = ui::hbox();
         row->setFocusable(true);
-        row->setHeight(66);
-        row->setPadding(10, 14, 10, 14);
+        row->setHeight(68);
+        row->setPadding(10, 16, 10, 16);
         row->setMarginBottom(8);
         row->setBackgroundColor(ui::rowBg());
         row->setLineLeft(3);
         row->setLineColor(ui::line());
-        row->setCornerRadius(3);
-        auto* icon = ui::label(glyph, 25, ui::accent());
+        row->setCornerRadius(0);
+        row->setLineTop(1);
+        row->setLineColor(ui::line());
+        auto* icon = ui::label(glyph, 27, ui::accent());
         icon->setWidth(38);
         auto* text = ui::vbox();
         text->setGrow(1);

@@ -9,21 +9,17 @@ namespace app {
 
 enum class Page { Home, Browse, Search, AddMods, MyMods, Settings };
 
-// Left navigation. Shows icons + labels while it has focus and shrinks to an icon
-// rail when focus moves into the page, giving the preview pane more room.
+// Horizontal top navigation. Entries always remain in a single row.
 class Sidebar : public brls::Box {
 public:
     Sidebar();
 
-    std::function<void(Page)> onNavigate;  // moved onto an entry: show its page
-    std::function<void(Page)> onOpen;      // A on an entry: show its page and move into it
+    std::function<void(Page)> onNavigate;
+    std::function<void(Page)> onOpen;
     std::function<void()> onSwitchGame;
 
-    void setExpanded(bool expanded);
-    void onWindowSizeChanged() override;
-    bool expanded() const { return expanded_; }
     void setActive(Page page);
-    void refresh();  // game name, version, free space, mod count
+    void refresh();
     brls::View* itemFor(Page page);
 
 private:
@@ -35,15 +31,10 @@ private:
         brls::Label* badge;
     };
 
-    brls::Box* makeRow(const char* icon, const std::string& text, brls::Label** iconOut, brls::Label** textOut);
+    brls::Box* makeRow(const char* icon, const std::string& text,
+                       brls::Label** iconOut, brls::Label** textOut);
 
-    bool expanded_ = true;
     Page active_ = Page::Home;
-    brls::Box* gameRow_ = nullptr;
-    brls::Label* gameIcon_ = nullptr;
-    brls::Label* gameName_ = nullptr;
-    brls::Label* gameCaption_ = nullptr;
-    brls::Label* footer_ = nullptr;
     std::vector<Item> items_;
 };
 

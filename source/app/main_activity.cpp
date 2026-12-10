@@ -25,7 +25,7 @@ MainActivity::~MainActivity() {
 brls::View* MainActivity::createContentView() {
     writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "CREATE_CONTENT_VIEW_BEGIN");
     writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "ROOT_CONTAINER_CREATE_BEGIN");
-    auto* root = ui::hbox();
+    auto* root = ui::vbox();
     root->setAlignItems(brls::AlignItems::STRETCH);
     root->setBackgroundColor(ui::bg());
     writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "ROOT_CONTAINER_CREATE_SUCCESS");
@@ -48,6 +48,7 @@ brls::View* MainActivity::createContentView() {
     writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "CONTENT_CONTAINER_CREATE_BEGIN");
     content_ = ui::hbox();
     content_->setGrow(1);
+    content_->setWidthPercentage(100);
     content_->setAlignItems(brls::AlignItems::STRETCH);
     writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "CONTENT_CONTAINER_CREATE_SUCCESS");
     root->addView(content_);
@@ -76,10 +77,6 @@ brls::View* MainActivity::createContentView() {
     frame->setHeaderVisibility(brls::Visibility::GONE);
     writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "APPLET_FRAME_CREATE_SUCCESS");
 
-    // Collapse the sidebar to icons whenever focus leaves it.
-    focusSub_ = brls::Application::getGlobalFocusChangeEvent()->subscribe([this](brls::View* v) {
-        if (sidebar_ && v) sidebar_->setExpanded(ui::focusInside(sidebar_));
-    });
     gameSub_ = AppState::get().gameChanged()->subscribe([this] {
         sidebar_->refresh();
         showPage(page_);
