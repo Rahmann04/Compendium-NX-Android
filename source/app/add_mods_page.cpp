@@ -242,7 +242,8 @@ void AddModsPage::rebuild() {
     ui::tappable(importRow, ui::Tap::Act);
     importRow->addView(ui::label(ui::icon::file, 24, ui::accent()));
     auto* importText = ui::vbox();
-    importText->setWidth(330);
+    importText->setGrow(1);
+    importText->setShrink(1);
     importText->setMarginLeft(12);
     importText->addView(ui::label("Import from storage", 17, ui::text()));
     auto* importSub = ui::label("Choose a .zip, .7z, .rar or .cpk file", 14, ui::muted());
@@ -307,7 +308,8 @@ void AddModsPage::rebuild() {
         ui::tappable(row);
         row->addView(ui::label(ui::icon::folder, 24, ui::accent()));
         auto* text = ui::vbox();
-        text->setWidth(330);
+        text->setGrow(1);
+        text->setShrink(1);
         text->setMarginLeft(12);
         text->addView(ui::label(mm::fs::path(unmanaged).filename().string() + " copied by hand", 17, ui::text()));
         auto* sub = ui::label("Keep it as a mod you can turn on and off", 14, ui::muted());
@@ -356,7 +358,8 @@ void AddModsPage::rebuild() {
             ui::tappable(row);
             row->addView(ui::label(ui::icon::folder, 24, ui::accent()));
             auto* text = ui::vbox();
-            text->setWidth(330);
+            text->setGrow(1);
+            text->setShrink(1);
             text->setMarginLeft(12);
             text->addView(ui::label(found.name, 17, ui::text()));
             auto* sub = ui::label("mods/" + found.gameFolder + "/" + found.name, 14, ui::muted());
@@ -408,7 +411,8 @@ void AddModsPage::rebuild() {
     hash->setHorizontalAlign(brls::HorizontalAlign::CENTER);
     numberRow->addView(hash);
     auto* numberText = ui::vbox();
-    numberText->setWidth(330);
+    numberText->setGrow(1);
+    numberText->setShrink(1);
     numberText->setMarginLeft(12);
     numberText->addView(ui::label("Enter a mod number", 17, ui::text()));
     auto* numberSub = ui::label("The number at the end of its link", 14, ui::muted());
@@ -430,7 +434,8 @@ void AddModsPage::rebuild() {
     ui::tappable(row, ui::Tap::Act);
     row->addView(ui::label("", 24, ui::accent()));  // smartphone
     auto* text = ui::vbox();
-    text->setWidth(330);
+    text->setGrow(1);
+    text->setShrink(1);
     text->setMarginLeft(12);
     text->addView(ui::label("Send a link to this Switch", 17, ui::text()));
     auto* sub = ui::label("Paste a download link on your phone", 14, ui::muted());
