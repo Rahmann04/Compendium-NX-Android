@@ -73,7 +73,12 @@ public:
     void onLayout() override {
         const float width = getWidth();
         if (width <= 0.0f) return;
-        const float target = std::max(120.0f, width - 166.0f);
+        const float targetThumbWidth = width < 420.0f ? 72.0f : 96.0f;
+        if (targetThumbWidth != thumbWidth) {
+            thumbWidth = targetThumbWidth;
+            thumb->setDimensions(thumbWidth, thumbWidth * 0.5625f);
+        }
+        const float target = std::max(100.0f, width - thumbWidth - 70.0f);
         if (target > textWidth + 1.0f || target < textWidth - 1.0f) {
             textWidth = target;
             textBox->setWidth(textWidth);
@@ -86,6 +91,7 @@ public:
     brls::Label* status;
     brls::Box* textBox = nullptr;
     float textWidth = 264.0f;
+    float thumbWidth = 96.0f;
     int row = -1;
     int64_t modId = 0;
     std::string sourceKey;
