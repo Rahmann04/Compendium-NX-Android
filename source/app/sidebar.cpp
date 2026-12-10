@@ -124,6 +124,7 @@ Sidebar::Sidebar() : brls::Box(brls::Axis::COLUMN) {
 #endif
 
     const std::pair<Page, std::pair<const char*, const char*>> defs[] = {
+        {Page::Home, {ui::icon::home, "Home"}},
         {Page::Browse, {ui::icon::browse, "Browse"}},
         {Page::Search, {ui::icon::search, "Search"}},
         {Page::AddMods, {ui::icon::add, "Add mods"}},
@@ -156,7 +157,7 @@ Sidebar::Sidebar() : brls::Box(brls::Axis::COLUMN) {
     addView(footer_);
 
     refresh();
-    setActive(Page::Browse);
+    setActive(Page::Home);
 }
 
 brls::View* Sidebar::itemFor(Page page) {

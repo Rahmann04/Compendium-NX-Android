@@ -6,6 +6,7 @@
 #include "add_mods_page.hpp"
 #include "browse_page.hpp"
 #include "my_mods_page.hpp"
+#include "home_page.hpp"
 #include "platform.hpp"
 #include "settings_page.hpp"
 #include "sysmodules.hpp"
@@ -66,7 +67,7 @@ brls::View* MainActivity::createContentView() {
     });
     libSub_ = AppState::get().libraryChanged()->subscribe([this] { sidebar_->refresh(); });
 
-    showPage(Page::Browse);
+    showPage(Page::Home);
     return frame;
 }
 
@@ -159,6 +160,12 @@ void MainActivity::showPage(Page page) {
     content_->clearViews();
     brls::View* view = nullptr;
     switch (page) {
+        case Page::Home: {
+            auto* home = new HomePage();
+            home->onNavigate = [this](Page target) { showPage(target); };
+            view = home;
+            break;
+        }
         case Page::Browse: {
             auto* browse = new BrowsePage(false);
             browse->onSearch = [this] {

@@ -20,7 +20,7 @@ private:
     void checkModLoaderCrashes();
     void checkGameFiles();
 
-    Page page_ = Page::Browse;
+    Page page_ = Page::Home;
     Sidebar* sidebar_ = nullptr;
     brls::Box* content_ = nullptr;
     ui::FocusSink* sink_ = nullptr;

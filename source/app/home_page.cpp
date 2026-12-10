@@ -1,0 +1,162 @@
+#include "home_page.hpp"
+
+#include "app_state.hpp"
+#include "ui.hpp"
+
+namespace app {
+
+namespace {
+
+brls::Box* statCard(const std::string& label, const std::string& value, const std::string& detail) {
+    auto* card = ui::vbox();
+    card->setGrow(1);
+    card->setMinWidth(0);
+    card->setPadding(14, 16, 14, 16);
+    card->setBackgroundColor(ui::panelBg());
+    card->setLineTop(2);
+    card->setLineColor(ui::accent());
+
+    auto* heading = ui::label(label, 13, ui::muted());
+    heading->setWidthPercentage(100);
+    card->addView(heading);
+
+    auto* number = ui::label(value, 25, ui::paper());
+    number->setWidthPercentage(100);
+    number->setMarginTop(5);
+    card->addView(number);
+
+    auto* caption = ui::label(detail, 13, ui::muted());
+    caption->setWidthPercentage(100);
+    caption->setMarginTop(2);
+    card->addView(caption);
+    return card;
+}
+
+}  // namespace
+
+HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
+    setGrow(1);
+
+    auto* content = ui::vbox();
+    content->setPadding(26, 30, 26, 30);
+    auto* scroll = new brls::ScrollingFrame();
+    scroll->setGrow(1);
+    scroll->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);
+    scroll->setContentView(content);
+    addView(scroll);
+
+    auto* eyebrow = ui::label("COMPENDIUM  /  MOD MANAGER", 13, ui::accent());
+    eyebrow->setWidthPercentage(100);
+    content->addView(eyebrow);
+
+    auto* title = ui::label("Your mod library", 30, ui::paper());
+    title->setWidthPercentage(100);
+    title->setMarginTop(5);
+    title->setLineBottom(2);
+    title->setLineColor(ui::accent());
+    title->setMargins(5, 0, 14, 0);
+    content->addView(title);
+
+    auto& state = AppState::get();
+    const auto game = state.game();
+    const auto& info = mm::gameInfo(game);
+    const auto version = state.gameVersion(game);
+    const auto mods = state.mods(game);
+    size_t enabled = 0;
+    for (const auto* mod : mods)
+        if (mod && mod->enabled) ++enabled;
+
+    auto* hero = ui::vbox();
+    hero->setPadding(22, 22, 22, 22);
+    hero->setBackgroundColor(ui::panelBg());
+    hero->setLineLeft(4);
+    hero->setLineColor(ui::accent());
+    hero->setMarginBottom(18);
+
+    auto* gameLabel = ui::label("CURRENT GAME", 12, ui::accent());
+    hero->addView(gameLabel);
+    auto* gameName = ui::label(std::string(info.displayName), 25, ui::paper());
+    gameName->setWidthPercentage(100);
+    gameName->setMarginTop(5);
+    hero->addView(gameName);
+    auto* gameVersion = ui::label(version.empty() ? "Game version not detected" : "Game version " + version,
+                                  14, ui::muted());
+    gameVersion->setWidthPercentage(100);
+    gameVersion->setMarginTop(4);
+    hero->addView(gameVersion);
+    content->addView(hero);
+
+    stats_ = ui::hbox();
+    stats_->setAlignItems(brls::AlignItems::STRETCH);
+    stats_->setMarginBottom(22);
+    stats_->addView(statCard("INSTALLED MODS", std::to_string(mods.size()), "In this game"));
+    stats_->addView(statCard("ENABLED", std::to_string(enabled), "Currently active"));
+    stats_->addView(statCard("FREE STORAGE", formatSize(state.freeSpace()), "Available space"));
+    content->addView(stats_);
+
+    auto* section = ui::label("QUICK ACCESS", 13, ui::accent());
+    section->setWidthPercentage(100);
+    section->setLineBottom(1);
+    section->setLineColor(ui::line());
+    section->setMargins(0, 0, 10, 8);
+    content->addView(section);
+
+    auto addAction = [this, content](const char* glyph, const std::string& name,
+                                     const std::string& description, Page page) {
+        auto* row = ui::hbox();
+        row->setFocusable(true);
+        row->setHeight(66);
+        row->setPadding(10, 14, 10, 14);
+        row->setMarginBottom(8);
+        row->setBackgroundColor(ui::rowBg());
+        row->setLineLeft(3);
+        row->setLineColor(ui::line());
+        row->setCornerRadius(3);
+        auto* icon = ui::label(glyph, 25, ui::accent());
+        icon->setWidth(38);
+        auto* text = ui::vbox();
+        text->setGrow(1);
+        text->setShrink(1);
+        auto* heading = ui::label(name, 17, ui::paper());
+        heading->setWidthPercentage(100);
+        auto* sub = ui::label(description, 13, ui::muted());
+        sub->setWidthPercentage(100);
+        text->addView(heading);
+        text->addView(sub);
+        row->addView(icon);
+        row->addView(text);
+        ui::tappable(row, ui::Tap::Act);
+        row->registerClickAction([this, page](brls::View*) {
+            if (onNavigate) onNavigate(page);
+            return true;
+        });
+        row->updateActionHint(brls::BUTTON_A, "Open");
+        content->addView(row);
+        actions_.push_back(row);
+    };
+
+    addAction(ui::icon::browse, "Browse mods", "Explore the GameBanana mod library", Page::Browse);
+    addAction(ui::icon::add, "Add mods", "Import an archive or install from a link", Page::AddMods);
+    addAction(ui::icon::myMods, "My mods", "Manage enabled mods and load order", Page::MyMods);
+}
+
+brls::View* HomePage::getDefaultFocus() {
+    return actions_.empty() ? this : actions_.front();
+}
+
+void HomePage::onLayout() {
+    const bool stacked = getWidth() < 760.0f;
+    if (stacked == stackedStats_) return;
+    stackedStats_ = stacked;
+    stats_->setAxis(stacked ? brls::Axis::COLUMN : brls::Axis::ROW);
+    for (auto* child : stats_->getChildren()) {
+        child->setWidth(brls::View::AUTO);
+        child->setHeight(brls::View::AUTO);
+        child->setMinWidth(brls::View::AUTO);
+        child->setMaxWidth(brls::View::AUTO);
+        child->setMarginLeft(stacked ? 0 : 6);
+        child->setMarginBottom(stacked ? 8 : 0);
+    }
+}
+
+}  // namespace app

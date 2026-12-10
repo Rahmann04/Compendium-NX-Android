@@ -44,6 +44,7 @@ private:
 
 // Material Icons code points (rendered through Borealis' icon fallback font).
 namespace icon {
+inline constexpr const char* home = "\uE88A";      // home
 inline constexpr const char* browse = "\uE80B";    // public
 inline constexpr const char* search = "\uE8B6";    // search
 inline constexpr const char* myMods = "\uE896";    // list

@@ -7,7 +7,7 @@
 
 namespace app {
 
-enum class Page { Browse, Search, AddMods, MyMods, Settings };
+enum class Page { Home, Browse, Search, AddMods, MyMods, Settings };
 
 // Left navigation. Shows icons + labels while it has focus and shrinks to an icon
 // rail when focus moves into the page, giving the preview pane more room.
@@ -38,7 +38,7 @@ private:
     brls::Box* makeRow(const char* icon, const std::string& text, brls::Label** iconOut, brls::Label** textOut);
 
     bool expanded_ = true;
-    Page active_ = Page::Browse;
+    Page active_ = Page::Home;
     brls::Box* gameRow_ = nullptr;
     brls::Box* playRow_ = nullptr;
     brls::Label* playIcon_ = nullptr;
