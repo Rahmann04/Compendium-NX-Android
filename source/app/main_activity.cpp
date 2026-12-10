@@ -1,6 +1,7 @@
 #include "main_activity.hpp"
 
 #include <algorithm>
+#include <string>
 
 #include "app_state.hpp"
 #include "add_mods_page.hpp"
@@ -11,6 +12,7 @@
 #include "settings_page.hpp"
 #include "sysmodules.hpp"
 #include "ui.hpp"
+#include "runtime_log.hpp"
 
 namespace app {
 
@@ -21,11 +23,16 @@ MainActivity::~MainActivity() {
 }
 
 brls::View* MainActivity::createContentView() {
+    writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "CREATE_CONTENT_VIEW_BEGIN");
+    writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "ROOT_CONTAINER_CREATE_BEGIN");
     auto* root = ui::hbox();
     root->setAlignItems(brls::AlignItems::STRETCH);
     root->setBackgroundColor(ui::bg());
+    writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "ROOT_CONTAINER_CREATE_SUCCESS");
 
+    writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "SIDEBAR_CONSTRUCTOR_BEGIN");
     sidebar_ = new Sidebar();
+    writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "SIDEBAR_CONSTRUCTOR_SUCCESS");
     sidebar_->onNavigate = [this](Page p) { showPage(p); };
     sidebar_->onOpen = [this](Page p) {
         if (p != page_) showPage(p);
@@ -36,15 +43,25 @@ brls::View* MainActivity::createContentView() {
     };
     sidebar_->onSwitchGame = [this] { switchGame(); };
     root->addView(sidebar_);
+    writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "SIDEBAR_ATTACHED");
 
+    writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "CONTENT_CONTAINER_CREATE_BEGIN");
     content_ = ui::hbox();
     content_->setGrow(1);
     content_->setAlignItems(brls::AlignItems::STRETCH);
+    writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "CONTENT_CONTAINER_CREATE_SUCCESS");
     root->addView(content_);
+    writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "CONTENT_CONTAINER_ATTACHED");
+    writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "FOCUS_SINK_CREATE_BEGIN");
     sink_ = new ui::FocusSink();
+    writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "FOCUS_SINK_CREATE_SUCCESS");
     root->addView(sink_);
+    writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "FOCUS_SINK_ATTACHED");
+    writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "TRANSITION_CREATE_BEGIN");
     transition_ = new ui::PaperTransition();
+    writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "TRANSITION_CREATE_SUCCESS");
     root->addView(transition_);
+    writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "TRANSITION_ATTACHED");
 
     // B inside a page goes back to the sidebar (screens with their own B handle it first);
     // B on the sidebar keeps Borealis' "exit the app?" prompt.
@@ -53,8 +70,11 @@ brls::View* MainActivity::createContentView() {
         return true;
     });
 
+    writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "APPLET_FRAME_CREATE_BEGIN");
     auto* frame = new brls::AppletFrame(root);
+    writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "APPLET_FRAME_CONSTRUCTOR_SUCCESS");
     frame->setHeaderVisibility(brls::Visibility::GONE);
+    writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "APPLET_FRAME_CREATE_SUCCESS");
 
     // Collapse the sidebar to icons whenever focus leaves it.
     focusSub_ = brls::Application::getGlobalFocusChangeEvent()->subscribe([this](brls::View* v) {
@@ -66,8 +86,11 @@ brls::View* MainActivity::createContentView() {
         brls::Application::notify(std::string("Switched to ") + std::string(mm::gameInfo(AppState::get().game()).displayName));
     });
     libSub_ = AppState::get().libraryChanged()->subscribe([this] { sidebar_->refresh(); });
+    writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "EVENT_SUBSCRIPTIONS_READY");
 
+    writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "INITIAL_HOME_PAGE_BEGIN");
     showPage(Page::Home);
+    writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "CREATE_CONTENT_VIEW_SUCCESS");
     return frame;
 }
 
@@ -153,15 +176,24 @@ void MainActivity::switchGame() {
 
 
 void MainActivity::showPage(Page page) {
+    writeRuntimeLog("INFO", "PAGE_SWITCH", ("PAGE_SWITCH_BEGIN id=" + std::to_string(static_cast<int>(page))).c_str());
     page_ = page;
+    writeRuntimeLog("INFO", "PAGE_SWITCH", "SIDEBAR_SET_ACTIVE_BEGIN");
     sidebar_->setActive(page);
+    writeRuntimeLog("INFO", "PAGE_SWITCH", "SIDEBAR_SET_ACTIVE_SUCCESS");
+    writeRuntimeLog("INFO", "PAGE_SWITCH", "FOCUS_STATE_CHECK_BEGIN");
     bool focusWasInPage = ui::focusInside(content_);
+    writeRuntimeLog("INFO", "PAGE_SWITCH", "FOCUS_STATE_CHECK_SUCCESS");
     ui::parkFocusIfInside(content_, sink_);
+    writeRuntimeLog("INFO", "PAGE_SWITCH", "FOCUS_PARKED");
     content_->clearViews();
+    writeRuntimeLog("INFO", "PAGE_SWITCH", "CONTENT_CLEARED");
     brls::View* view = nullptr;
     switch (page) {
         case Page::Home: {
+            writeRuntimeLog("INFO", "PAGE_HOME", "HOME_PAGE_CONSTRUCTOR_BEGIN");
             auto* home = new HomePage();
+            writeRuntimeLog("INFO", "PAGE_HOME", "HOME_PAGE_CONSTRUCTOR_SUCCESS");
             home->onNavigate = [this](Page target) { showPage(target); };
             view = home;
             break;
@@ -184,11 +216,23 @@ void MainActivity::showPage(Page page) {
         case Page::MyMods: view = new MyModsPage(); break;
         case Page::Settings: view = new SettingsPage(); break;
     }
+    writeRuntimeLog("INFO", "PAGE_SWITCH", "PAGE_CONSTRUCTOR_SUCCESS");
+    writeRuntimeLog("INFO", "PAGE_SWITCH", "PAGE_VIEW_ADD_BEGIN");
     content_->addView(view);
+    writeRuntimeLog("INFO", "PAGE_SWITCH", "PAGE_VIEW_ADD_SUCCESS");
     // Pages that are still loading pick focus up from the sink themselves.
-    if (focusWasInPage) ui::tryFocus(view);
-    if (hasShownPage_ && transition_) transition_->play();
+    if (focusWasInPage) {
+        writeRuntimeLog("INFO", "PAGE_SWITCH", "PAGE_FOCUS_RESTORE_BEGIN");
+        ui::tryFocus(view);
+        writeRuntimeLog("INFO", "PAGE_SWITCH", "PAGE_FOCUS_RESTORE_SUCCESS");
+    }
+    if (hasShownPage_ && transition_) {
+        writeRuntimeLog("INFO", "PAGE_SWITCH", "PAGE_TRANSITION_BEGIN");
+        transition_->play();
+        writeRuntimeLog("INFO", "PAGE_SWITCH", "PAGE_TRANSITION_SUCCESS");
+    }
     hasShownPage_ = true;
+    writeRuntimeLog("INFO", "PAGE_SWITCH", "PAGE_SWITCH_SUCCESS");
 }
 
 }  // namespace app

@@ -2,6 +2,7 @@
 
 #include "app_state.hpp"
 #include "ui.hpp"
+#include "runtime_log.hpp"
 
 namespace app {
 
@@ -37,6 +38,7 @@ brls::Box* statCard(const std::string& label, const std::string& value, const st
 }  // namespace
 
 HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
+    writeRuntimeLog("INFO", "HOME_PAGE", "CONSTRUCTOR_BEGIN");
     setGrow(1);
 
     auto* content = ui::vbox();
@@ -46,6 +48,7 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     scroll->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);
     scroll->setContentView(content);
     addView(scroll);
+    writeRuntimeLog("INFO", "HOME_PAGE", "SCROLL_CONTENT_CREATED");
 
     auto* eyebrow = ui::label("COMPENDIUM  /  MOD MANAGER", 13, ui::accent());
     eyebrow->setWidthPercentage(100);
@@ -58,6 +61,7 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     title->setLineColor(ui::accent());
     title->setMargins(5, 0, 14, 0);
     content->addView(title);
+    writeRuntimeLog("INFO", "HOME_PAGE", "HEADER_CREATED");
 
     auto& state = AppState::get();
     const auto game = state.game();
@@ -67,6 +71,7 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     size_t enabled = 0;
     for (const auto* mod : mods)
         if (mod && mod->enabled) ++enabled;
+    writeRuntimeLog("INFO", "HOME_PAGE", "APP_STATE_METADATA_READ");
 
     auto* hero = ui::vbox();
     hero->setPadding(22, 22, 22, 22);
@@ -87,6 +92,7 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     gameVersion->setMarginTop(4);
     hero->addView(gameVersion);
     content->addView(hero);
+    writeRuntimeLog("INFO", "HOME_PAGE", "HERO_CARD_CREATED");
 
     stats_ = ui::hbox();
     stats_->setAlignItems(brls::AlignItems::STRETCH);
@@ -95,6 +101,7 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     stats_->addView(statCard("ENABLED", std::to_string(enabled), "Currently active", &enabledValue_));
     stats_->addView(statCard("FREE STORAGE", formatSize(state.freeSpace()), "Available space", &storageValue_));
     content->addView(stats_);
+    writeRuntimeLog("INFO", "HOME_PAGE", "STATS_CARDS_CREATED");
 
     auto* section = ui::label("QUICK ACCESS", 13, ui::accent());
     section->setWidthPercentage(100);
@@ -145,9 +152,12 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     addAction(ui::icon::browse, "Browse mods", "Explore the GameBanana mod library", Page::Browse);
     addAction(ui::icon::add, "Add mods", "Import an archive or install from a link", Page::AddMods);
     addAction(ui::icon::myMods, "My mods", "Manage enabled mods and load order", Page::MyMods);
+    writeRuntimeLog("INFO", "HOME_PAGE", "QUICK_ACCESS_CREATED");
 
     librarySub_ = state.libraryChanged()->subscribe([this] { refreshStats(); });
+    writeRuntimeLog("INFO", "HOME_PAGE", "LIBRARY_SUBSCRIPTION_READY");
     refreshStats();
+    writeRuntimeLog("INFO", "HOME_PAGE", "CONSTRUCTOR_SUCCESS");
 }
 
 HomePage::~HomePage() {
@@ -155,6 +165,7 @@ HomePage::~HomePage() {
 }
 
 void HomePage::refreshStats() {
+    writeRuntimeLog("INFO", "HOME_PAGE_STATS", "REFRESH_BEGIN");
     auto& state = AppState::get();
     const auto mods = state.mods(state.game());
     size_t enabled = 0;
@@ -163,6 +174,7 @@ void HomePage::refreshStats() {
     if (modsValue_) modsValue_->setText(std::to_string(mods.size()));
     if (enabledValue_) enabledValue_->setText(std::to_string(enabled));
     if (storageValue_) storageValue_->setText(formatSize(state.freeSpace()));
+    writeRuntimeLog("INFO", "HOME_PAGE_STATS", "REFRESH_SUCCESS");
 }
 
 brls::View* HomePage::getDefaultFocus() {
