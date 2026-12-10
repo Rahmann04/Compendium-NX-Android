@@ -51,6 +51,7 @@ public:
         auto* text = ui::vbox();
         text->setWidth(264);
         text->setMarginLeft(14);
+        textBox = text;
         name = ui::label("", 18, ui::text());
         meta = ui::label("", 14, ui::muted());
         meta->setMarginTop(4);
@@ -69,10 +70,22 @@ public:
         if (onFocus) onFocus(row);
     }
 
+    void onLayout() override {
+        const float width = getWidth();
+        if (width <= 0.0f) return;
+        const float target = std::max(120.0f, width - 166.0f);
+        if (std::abs(target - textWidth) > 1.0f) {
+            textWidth = target;
+            textBox->setWidth(textWidth);
+        }
+    }
+
     brls::Image* thumb;
     brls::Label* name;
     brls::Label* meta;
     brls::Label* status;
+    brls::Box* textBox = nullptr;
+    float textWidth = 264.0f;
     int row = -1;
     int64_t modId = 0;
     std::string sourceKey;
@@ -124,15 +137,15 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
     if (!searchMode_) {
         tabs_ = ui::hbox();
         tabs_->setMargins(0, 18, 12, 12);
-        tabs_->setBackgroundColor(nvgRGB(0x26, 0x26, 0x26));
-        tabs_->setCornerRadius(16);
+        tabs_->setBackgroundColor(ui::rowBg());
+        tabs_->setCornerRadius(4);
         tabs_->setPadding(3, 3, 3, 3);
         const char* names[2] = {"Switch mods", "PC mods (adapted)"};
         for (int i = 0; i < 2; ++i) {
             auto* pill = ui::hbox();
             pill->setGrow(1);
             pill->setHeight(28);
-            pill->setCornerRadius(14);
+            pill->setCornerRadius(3);
             pill->setJustifyContent(brls::JustifyContent::CENTER);
             tabLabels_[i] = ui::label(names[i], 15, ui::muted());
             pill->addView(tabLabels_[i]);
@@ -151,9 +164,9 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
     // The title takes the free space itself; a separate spacer left it measured too narrow.
     // Fixed widths: a label whose text changes after layout keeps its first measurement.
     title_ = ui::label("", 23, ui::paper());
-    title_->setWidth(300);
+    title_->setWidthPercentage(72);
     count_ = ui::label("", 15, ui::muted());
-    count_->setWidth(130);
+    count_->setWidthPercentage(28);
     count_->setHorizontalAlign(brls::HorizontalAlign::RIGHT);
     header->addView(title_);
     header->addView(count_);
@@ -260,7 +273,7 @@ void BrowsePage::updateTabs() {
         bool on = static_cast<int>(source_) == i;
         auto* pill = static_cast<brls::Box*>(tabLabels_[i]->getParent());
         pill->setBackgroundColor(on ? ui::accent() : nvgRGBA(0, 0, 0, 0));
-        tabLabels_[i]->setTextColor(on ? nvgRGB(0x10, 0x28, 0x2d) : ui::muted());
+        tabLabels_[i]->setTextColor(on ? ui::paper() : ui::muted());
     }
 }
 
