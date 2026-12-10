@@ -39,15 +39,29 @@ brls::Box* statCard(const std::string& label, const std::string& value, const st
 
 HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     writeRuntimeLog("INFO", "HOME_PAGE", "CONSTRUCTOR_BEGIN");
+    writeRuntimeLog("INFO", "HOME_PAGE", "ROOT_GROW_BEGIN");
     setGrow(1);
+    writeRuntimeLog("INFO", "HOME_PAGE", "ROOT_GROW_SUCCESS");
 
+    writeRuntimeLog("INFO", "HOME_PAGE", "CONTENT_BOX_CREATE_BEGIN");
     auto* content = ui::vbox();
+    writeRuntimeLog("INFO", "HOME_PAGE", "CONTENT_BOX_CREATE_SUCCESS");
     content->setPadding(26, 30, 26, 30);
+    writeRuntimeLog("INFO", "HOME_PAGE", "CONTENT_PADDING_SUCCESS");
+
+    writeRuntimeLog("INFO", "HOME_PAGE", "SCROLL_FRAME_CREATE_BEGIN");
     auto* scroll = new brls::ScrollingFrame();
+    writeRuntimeLog("INFO", "HOME_PAGE", "SCROLL_FRAME_CREATE_SUCCESS");
     scroll->setGrow(1);
     scroll->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);
+    writeRuntimeLog("INFO", "HOME_PAGE", "SCROLL_FRAME_CONFIG_SUCCESS");
+
+    writeRuntimeLog("INFO", "HOME_PAGE", "SCROLL_CONTENT_ATTACH_BEGIN");
     scroll->setContentView(content);
+    writeRuntimeLog("INFO", "HOME_PAGE", "SCROLL_CONTENT_ATTACH_SUCCESS");
+    writeRuntimeLog("INFO", "HOME_PAGE", "ROOT_SCROLL_ATTACH_BEGIN");
     addView(scroll);
+    writeRuntimeLog("INFO", "HOME_PAGE", "ROOT_SCROLL_ATTACH_SUCCESS");
     writeRuntimeLog("INFO", "HOME_PAGE", "SCROLL_CONTENT_CREATED");
 
     auto* eyebrow = ui::label("COMPENDIUM  /  MOD MANAGER", 13, ui::accent());
@@ -182,6 +196,10 @@ brls::View* HomePage::getDefaultFocus() {
 }
 
 void HomePage::onLayout() {
+    // Borealis may lay out a newly attached page before all constructor-owned
+    // sections have been created. Defer responsive stats layout until stats_ exists.
+    if (!stats_) return;
+
     const bool stacked = getWidth() < 760.0f;
     if (stacked == stackedStats_) return;
     stackedStats_ = stacked;
