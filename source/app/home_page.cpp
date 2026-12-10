@@ -10,13 +10,16 @@ namespace {
 
 brls::Box* statCard(const std::string& label, const std::string& value, const std::string& detail,
                     brls::Label** valueOut) {
+    writeRuntimeLog("INFO", "HOME_PAGE_STATS", "CARD_CREATE_BEGIN");
     auto* card = ui::vbox();
+    writeRuntimeLog("INFO", "HOME_PAGE_STATS", "CARD_BOX_CREATED");
     card->setGrow(1);
     card->setMinWidth(0);
     card->setPadding(14, 16, 14, 16);
     card->setBackgroundColor(ui::panelBg());
     card->setLineTop(2);
     card->setLineColor(ui::accent());
+    writeRuntimeLog("INFO", "HOME_PAGE_STATS", "CARD_STYLE_READY");
 
     auto* heading = ui::label(label, 13, ui::muted());
     heading->setWidthPercentage(100);
@@ -32,6 +35,7 @@ brls::Box* statCard(const std::string& label, const std::string& value, const st
     caption->setWidthPercentage(100);
     caption->setMarginTop(2);
     card->addView(caption);
+    writeRuntimeLog("INFO", "HOME_PAGE_STATS", "CARD_CREATE_SUCCESS");
     return card;
 }
 
@@ -70,16 +74,22 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     content->addView(title);
     writeRuntimeLog("INFO", "HOME_PAGE", "HEADER_CREATED");
 
+    writeRuntimeLog("INFO", "HOME_PAGE", "APP_STATE_READ_BEGIN");
     auto& state = AppState::get();
     const auto game = state.game();
+    writeRuntimeLog("INFO", "HOME_PAGE", "GAME_ID_READ");
     const auto& info = mm::gameInfo(game);
+    writeRuntimeLog("INFO", "HOME_PAGE", "GAME_INFO_READ");
     const auto version = state.gameVersion(game);
+    writeRuntimeLog("INFO", "HOME_PAGE", "GAME_VERSION_READ");
     const auto mods = state.mods(game);
+    writeRuntimeLog("INFO", "HOME_PAGE", "MOD_LIST_READ");
     size_t enabled = 0;
     for (const auto* mod : mods)
         if (mod && mod->enabled) ++enabled;
     writeRuntimeLog("INFO", "HOME_PAGE", "APP_STATE_METADATA_READ");
 
+    writeRuntimeLog("INFO", "HOME_PAGE", "HERO_CARD_CREATE_BEGIN");
     auto* hero = ui::vbox();
     hero->setPadding(22, 22, 22, 22);
     hero->setBackgroundColor(ui::panelBg());
@@ -87,6 +97,7 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     hero->setLineColor(ui::accent());
     hero->setMarginBottom(18);
 
+    writeRuntimeLog("INFO", "HOME_PAGE", "HERO_CARD_STYLE_READY");
     auto* gameLabel = ui::label("CURRENT GAME", 12, ui::accent());
     hero->addView(gameLabel);
     auto* gameName = ui::label(std::string(info.displayName), 25, ui::paper());
@@ -101,6 +112,7 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     content->addView(hero);
     writeRuntimeLog("INFO", "HOME_PAGE", "HERO_CARD_CREATED");
 
+    writeRuntimeLog("INFO", "HOME_PAGE", "STATS_CONTAINER_CREATE_BEGIN");
     stats_ = ui::hbox();
     stats_->setAlignItems(brls::AlignItems::STRETCH);
     stats_->setMarginBottom(22);
@@ -111,6 +123,7 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     content->addView(stats_);
     writeRuntimeLog("INFO", "HOME_PAGE", "STATS_CARDS_CREATED");
 
+    writeRuntimeLog("INFO", "HOME_PAGE", "QUICK_ACCESS_SECTION_BEGIN");
     auto* section = ui::label("QUICK ACCESS", 13, ui::accent());
     section->setWidthPercentage(100);
     section->setLineBottom(1);
@@ -119,8 +132,10 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     content->addView(section);
     writeRuntimeLog("INFO", "HOME_PAGE", "QUICK_ACCESS_HEADER_CREATED");
 
+    writeRuntimeLog("INFO", "HOME_PAGE", "QUICK_ACCESS_ACTION_FACTORY_READY");
     auto addAction = [this, content](const char* glyph, const std::string& name,
                                      const std::string& description, Page page) {
+        writeRuntimeLog("INFO", "HOME_PAGE", "QUICK_ACCESS_ROW_CREATE_BEGIN");
         auto* row = ui::hbox();
         row->setFocusable(true);
         row->setHeight(66);
@@ -156,6 +171,7 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
         row->updateActionHint(brls::BUTTON_A, "Open");
         content->addView(row);
         actions_.push_back(row);
+        writeRuntimeLog("INFO", "HOME_PAGE", "QUICK_ACCESS_ROW_CREATE_SUCCESS");
     };
 
     addAction(ui::icon::browse, "Browse mods", "Explore the GameBanana mod library", Page::Browse);
@@ -163,6 +179,7 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     addAction(ui::icon::myMods, "My mods", "Manage enabled mods and load order", Page::MyMods);
     writeRuntimeLog("INFO", "HOME_PAGE", "QUICK_ACCESS_CREATED");
 
+    writeRuntimeLog("INFO", "HOME_PAGE", "LIBRARY_SUBSCRIPTION_BEGIN");
     librarySub_ = state.libraryChanged()->subscribe([this] { refreshStats(); });
     writeRuntimeLog("INFO", "HOME_PAGE", "LIBRARY_SUBSCRIPTION_READY");
     refreshStats();
