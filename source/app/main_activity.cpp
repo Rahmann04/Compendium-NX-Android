@@ -199,7 +199,9 @@ void MainActivity::showPage(Page page) {
             break;
         }
         case Page::Browse: {
+            writeRuntimeLog("INFO", "PAGE_CREATE", "BROWSE_CONSTRUCTOR_CALL");
             auto* browse = new BrowsePage(false);
+            writeRuntimeLog("INFO", "PAGE_CREATE", "BROWSE_CONSTRUCTOR_RETURNED");
             browse->onSearch = [this] {
                 showPage(Page::Search);
                 sidebar_->setActive(Page::Search);
@@ -211,9 +213,21 @@ void MainActivity::showPage(Page page) {
             view = browse;
             break;
         }
-        case Page::Search: view = new BrowsePage(true); break;
-        case Page::AddMods: view = new AddModsPage(); break;
-        case Page::MyMods: view = new MyModsPage(); break;
+        case Page::Search:
+            writeRuntimeLog("INFO", "PAGE_CREATE", "SEARCH_CONSTRUCTOR_CALL");
+            view = new BrowsePage(true);
+            writeRuntimeLog("INFO", "PAGE_CREATE", "SEARCH_CONSTRUCTOR_RETURNED");
+            break;
+        case Page::AddMods:
+            writeRuntimeLog("INFO", "PAGE_CREATE", "ADD_MODS_CONSTRUCTOR_CALL");
+            view = new AddModsPage();
+            writeRuntimeLog("INFO", "PAGE_CREATE", "ADD_MODS_CONSTRUCTOR_RETURNED");
+            break;
+        case Page::MyMods:
+            writeRuntimeLog("INFO", "PAGE_CREATE", "MY_MODS_CONSTRUCTOR_CALL");
+            view = new MyModsPage();
+            writeRuntimeLog("INFO", "PAGE_CREATE", "MY_MODS_CONSTRUCTOR_RETURNED");
+            break;
         case Page::Settings: view = new SettingsPage(); break;
     }
     writeRuntimeLog("INFO", "PAGE_SWITCH", "PAGE_CONSTRUCTOR_SUCCESS");

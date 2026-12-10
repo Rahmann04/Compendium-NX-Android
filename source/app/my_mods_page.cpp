@@ -9,6 +9,7 @@
 #include "install_flow.hpp"
 #include "p5rcbt.hpp"
 #include "ui.hpp"
+#include "runtime_log.hpp"
 
 namespace app {
 
@@ -21,6 +22,7 @@ std::string waitingText() {
 }  // namespace
 
 MyModsPage::MyModsPage() : brls::Box(brls::Axis::ROW) {
+    writeRuntimeLog("INFO", "MY_MODS_PAGE", "CONSTRUCTOR_BEGIN");
     setGrow(1);
 
     left_ = ui::vbox();
@@ -54,20 +56,29 @@ MyModsPage::MyModsPage() : brls::Box(brls::Axis::ROW) {
     pane_->setLineLeft(2);
     pane_->setLineColor(ui::accent());
     sink_ = new ui::FocusSink();
+    writeRuntimeLog("INFO", "MY_MODS_PAGE", "INSTALL_FLOW_CREATE_BEGIN");
     flow_ = std::make_unique<InstallFlow>(pane_, sink_);
+    writeRuntimeLog("INFO", "MY_MODS_PAGE", "INSTALL_FLOW_CREATE_SUCCESS");
     flow_->onExit = [this] { rebuild(); };
+    writeRuntimeLog("INFO", "MY_MODS_PAGE", "LIBRARY_SUBSCRIBE_BEGIN");
     libSub_ = AppState::get().libraryChanged()->subscribe([this] {
         if (!busy_ && !flow_->active())
             rebuildWhenSafe();
         else
             dirty_ = true;  // catch up when the job or the install screen is done
     });
+    writeRuntimeLog("INFO", "MY_MODS_PAGE", "LIBRARY_SUBSCRIBE_SUCCESS");
 
     // Attach only after the panes, focus sink and install flow are fully initialized.
+    writeRuntimeLog("INFO", "MY_MODS_PAGE", "ROOT_ATTACH_BEGIN");
     addView(left_);
     addView(pane_);
     addView(sink_);
+    writeRuntimeLog("INFO", "MY_MODS_PAGE", "ROOT_ATTACH_SUCCESS");
+    writeRuntimeLog("INFO", "MY_MODS_PAGE", "INITIAL_REBUILD_BEGIN");
     rebuild();
+    writeRuntimeLog("INFO", "MY_MODS_PAGE", "INITIAL_REBUILD_SUCCESS");
+    writeRuntimeLog("INFO", "MY_MODS_PAGE", "CONSTRUCTOR_SUCCESS");
 }
 
 MyModsPage::~MyModsPage() {
@@ -114,14 +125,19 @@ void MyModsPage::onLayout() {
 
 
 void MyModsPage::rebuild() {
+    writeRuntimeLog("INFO", "MY_MODS_PAGE", "REBUILD_BEGIN");
     auto& st = AppState::get();
+    writeRuntimeLog("INFO", "MY_MODS_PAGE", "MOD_LIST_READ_BEGIN");
     auto mods = st.mods(st.game());
+    writeRuntimeLog("INFO", "MY_MODS_PAGE", "MOD_LIST_READ_SUCCESS");
     dirty_ = false;
     bool hadFocus = ui::focusInside(this) || ui::focusParked();
     ui::parkFocusIfInside(this, sink_);
     list_->clearViews();
     focusedRow_ = nullptr;
     clearPane();
+    writeRuntimeLog("INFO", "MY_MODS_PAGE", "PANE_CLEARED");
+    writeRuntimeLog("INFO", "MY_MODS_PAGE", "SNAPSHOT_LOADED_CHECK_BEGIN");
     if (!st.snapshot().loaded) {
         auto* loading = ui::label("Loading your mods…", 16, ui::muted());
         loading->setMargins(10, 0, 0, 6);
@@ -132,7 +148,9 @@ void MyModsPage::rebuild() {
     // Downloads whose install failed or was abandoned.
     brls::View* firstPending = nullptr;
     auto addPendingRows = [&] {
+        writeRuntimeLog("INFO", "MY_MODS_PAGE", "PENDING_INSTALLS_READ_BEGIN");
         auto pending = st.pendingInstalls(st.game());
+        writeRuntimeLog("INFO", "MY_MODS_PAGE", "PENDING_INSTALLS_READ_SUCCESS");
         if (pending.empty()) return;
         auto* head = ui::label("Downloaded, not installed", 16, ui::accent());
         head->setMargins(16, 0, 8, 6);
@@ -245,7 +263,9 @@ void MyModsPage::rebuild() {
     }
     addPendingRows();
     if (hadFocus && focusTarget) brls::Application::giveFocus(focusTarget);
+    writeRuntimeLog("INFO", "MY_MODS_PAGE", "SHOW_DETAILS_BEGIN");
     showDetails(focusedId_.empty() ? mods.front()->id : focusedId_);
+    writeRuntimeLog("INFO", "MY_MODS_PAGE", "REBUILD_SUCCESS");
 }
 
 void MyModsPage::rebuildWhenSafe() {

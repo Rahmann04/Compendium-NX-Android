@@ -6,6 +6,7 @@
 #include "compat.hpp"
 #include "install_flow.hpp"
 #include "ui.hpp"
+#include "runtime_log.hpp"
 
 namespace app {
 
@@ -126,6 +127,7 @@ mm::gb::Sort nextSort(mm::gb::Sort s) {
 // ------------------------------------------------------------------ page
 
 BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode_(searchMode) {
+    writeRuntimeLog("INFO", "BROWSE_PAGE", searchMode_ ? "CONSTRUCTOR_BEGIN search=true" : "CONSTRUCTOR_BEGIN search=false");
     setGrow(1);
 
     // Left: list
@@ -219,7 +221,9 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
     pane_->setLineLeft(2);
     pane_->setLineColor(ui::accent());
     sink_ = new ui::FocusSink();
+    writeRuntimeLog("INFO", "BROWSE_PAGE", "INSTALL_FLOW_CREATE_BEGIN");
     flow_ = makeFlow();
+    writeRuntimeLog("INFO", "BROWSE_PAGE", "INSTALL_FLOW_CREATE_SUCCESS");
 
     // Page-wide actions (they show in the footer while anything inside has focus).
     if (!searchMode_) {
@@ -251,19 +255,26 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
         return true;
     });
 
+    writeRuntimeLog("INFO", "BROWSE_PAGE", "LIBRARY_SUBSCRIBE_BEGIN");
     libSub_ = AppState::get().libraryChanged()->subscribe([this] { refreshCells(); });
+    writeRuntimeLog("INFO", "BROWSE_PAGE", "LIBRARY_SUBSCRIBE_SUCCESS");
 
     // Attach the completed view tree only after all page members and callbacks exist.
+    writeRuntimeLog("INFO", "BROWSE_PAGE", "ROOT_ATTACH_BEGIN");
     addView(left_);
     addView(pane_);
     addView(sink_);
+    writeRuntimeLog("INFO", "BROWSE_PAGE", "ROOT_ATTACH_SUCCESS");
 
     if (searchMode_) {
         updateHeader();
         showEmptyState("Find mods across all sources by name, author or keyword, or enter a mod number.", "Search all sources");
     } else {
+        writeRuntimeLog("INFO", "BROWSE_PAGE", "INITIAL_RELOAD_BEGIN");
         reload();
+        writeRuntimeLog("INFO", "BROWSE_PAGE", "INITIAL_RELOAD_SUCCESS");
     }
+    writeRuntimeLog("INFO", "BROWSE_PAGE", "CONSTRUCTOR_SUCCESS");
 }
 
 void BrowsePage::setSource(Source s) {
@@ -387,6 +398,7 @@ void BrowsePage::updateHeader() {
 }
 
 void BrowsePage::reload() {
+    writeRuntimeLog("INFO", "BROWSE_PAGE", "RELOAD_BEGIN");
     ui::parkFocusIfInside(this, sink_);  // the rows and the preview are about to go
     loading_ = false;                    // a reply for the old list is ignored (generation check)
     items_.clear();
@@ -399,8 +411,11 @@ void BrowsePage::reload() {
     ++generation_;
     rows_.clear();
     list_->clearViews();
+    writeRuntimeLog("INFO", "BROWSE_PAGE", "RELOAD_LIST_CLEARED");
     scroll_->setContentOffsetY(0, false);
+    writeRuntimeLog("INFO", "BROWSE_PAGE", "LOAD_MORE_CALL_BEGIN");
     loadMore();
+    writeRuntimeLog("INFO", "BROWSE_PAGE", "RELOAD_SUCCESS");
 }
 
 namespace {
@@ -410,6 +425,7 @@ bool isModNumber(const std::string& q) {
 }  // namespace
 
 void BrowsePage::loadMore() {
+    writeRuntimeLog("INFO", "BROWSE_PAGE", "LOAD_MORE_ENTER");
     if (loading_ || reachedEnd_ || std::chrono::steady_clock::now() < retryAfter_) return;
     if (searchMode_ && query_.empty()) return;
     loading_ = true;
@@ -422,10 +438,14 @@ void BrowsePage::loadMore() {
     auto alive = alive_;
     int gen = generation_;
     if (items_.empty() && !flow_->active()) {
+        writeRuntimeLog("INFO", "BROWSE_PAGE", "SPINNER_SETUP_BEGIN");
         clearPane();
+        writeRuntimeLog("INFO", "BROWSE_PAGE", "PANE_CLEARED_FOR_SPINNER");
         pane_->addView(new brls::ProgressSpinner());
+        writeRuntimeLog("INFO", "BROWSE_PAGE", "SPINNER_SETUP_SUCCESS");
     }
     int64_t gbGame = source_ == Source::Pc ? mm::gameInfo(game).gamebananaPcId : mm::gameInfo(game).gamebananaId;
+    writeRuntimeLog("INFO", "BROWSE_PAGE", "NETWORK_SUBMIT_BEGIN");
     AppState::get().runNetwork([=, this] {
         mm::gb::Page result;
         size_t fetched = 0;  // mods on the page before hiding any
@@ -449,6 +469,7 @@ void BrowsePage::loadMore() {
             error = e.what();
         }
         brls::sync([=, this] {
+            writeRuntimeLog("INFO", "BROWSE_PAGE", "NETWORK_UI_CALLBACK_BEGIN");
             if (!*alive || gen != generation_) return;  // the list was reloaded meanwhile
             loading_ = false;
             if (!error.empty()) {

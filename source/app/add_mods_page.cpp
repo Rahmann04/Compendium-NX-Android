@@ -7,6 +7,7 @@
 #include "archive.hpp"
 #include "install_flow.hpp"
 #include "qrcodegen/qrcodegen.hpp"
+#include "runtime_log.hpp"
 
 #ifdef __ANDROID__
 #include <SDL_system.h>
@@ -105,6 +106,7 @@ std::string modified(const mm::fs::path& p) {
 }  // namespace
 
 AddModsPage::AddModsPage() : brls::Box(brls::Axis::ROW) {
+    writeRuntimeLog("INFO", "ADD_MODS_PAGE", "CONSTRUCTOR_BEGIN");
 #ifdef __ANDROID__
     activeAddModsPage = this;
 #endif
@@ -139,7 +141,9 @@ AddModsPage::AddModsPage() : brls::Box(brls::Axis::ROW) {
     pane_->setLineLeft(2);
     pane_->setLineColor(ui::accent());
     sink_ = new ui::FocusSink();
+    writeRuntimeLog("INFO", "ADD_MODS_PAGE", "INSTALL_FLOW_CREATE_BEGIN");
     flow_ = std::make_unique<InstallFlow>(pane_, sink_);
+    writeRuntimeLog("INFO", "ADD_MODS_PAGE", "INSTALL_FLOW_CREATE_SUCCESS");
     flow_->onExit = [this] {
         if (server_.running())
             showLinkScreen();
@@ -148,10 +152,15 @@ AddModsPage::AddModsPage() : brls::Box(brls::Axis::ROW) {
     };
 
     // Attach only after the panes, focus sink and install flow are fully initialized.
+    writeRuntimeLog("INFO", "ADD_MODS_PAGE", "ROOT_ATTACH_BEGIN");
     addView(left_);
     addView(pane_);
     addView(sink_);
+    writeRuntimeLog("INFO", "ADD_MODS_PAGE", "ROOT_ATTACH_SUCCESS");
+    writeRuntimeLog("INFO", "ADD_MODS_PAGE", "INITIAL_REBUILD_BEGIN");
     rebuild();
+    writeRuntimeLog("INFO", "ADD_MODS_PAGE", "INITIAL_REBUILD_SUCCESS");
+    writeRuntimeLog("INFO", "ADD_MODS_PAGE", "CONSTRUCTOR_SUCCESS");
 }
 
 AddModsPage::~AddModsPage() {
@@ -223,10 +232,13 @@ bool AddModsPage::paneFree() {
 }
 
 void AddModsPage::rebuild() {
+    writeRuntimeLog("INFO", "ADD_MODS_PAGE", "REBUILD_BEGIN");
     bool hadFocus = ui::focusInside(this) || ui::focusParked();
     ui::parkFocusIfInside(this, sink_);
     list_->clearViews();
+    writeRuntimeLog("INFO", "ADD_MODS_PAGE", "LIST_CLEARED");
     clearPane();
+    writeRuntimeLog("INFO", "ADD_MODS_PAGE", "PANE_CLEARED");
 
     auto section = [this](const std::string& text) {
         auto* l = ui::label(text, 15, ui::accent());
@@ -259,7 +271,9 @@ void AddModsPage::rebuild() {
     list_->addView(importRow);
     first = importRow;
 #endif
+    writeRuntimeLog("INFO", "ADD_MODS_PAGE", "INBOX_SCAN_BEGIN");
     auto files = inboxFiles();
+    writeRuntimeLog("INFO", "ADD_MODS_PAGE", "INBOX_SCAN_SUCCESS");
     const auto& installed = AppState::get().snapshot().installedKeys;
     for (const auto& path : files) {
         auto* row = ui::focusRow();
@@ -299,7 +313,9 @@ void AddModsPage::rebuild() {
         list_->addView(none);
     }
 
+    writeRuntimeLog("INFO", "ADD_MODS_PAGE", "SNAPSHOT_READ_BEGIN");
     const auto& snap = AppState::get().snapshot();
+    writeRuntimeLog("INFO", "ADD_MODS_PAGE", "SNAPSHOT_READ_SUCCESS");
     auto game = AppState::get().game();
     auto unmanaged = snap.unmanaged.count(game) ? snap.unmanaged.at(game) : std::string();
     if (!unmanaged.empty()) {

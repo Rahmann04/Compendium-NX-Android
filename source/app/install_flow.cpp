@@ -11,6 +11,7 @@
 #include "log.hpp"
 #include "md5.hpp"
 #include "platform.hpp"
+#include "runtime_log.hpp"
 
 namespace app {
 
@@ -75,7 +76,10 @@ std::string modIdFor(const ModDetails& d, const ModFile& file) {
     return "src-" + mm::slugify(d.summary.sourceKey, 60) + "-" + std::to_string(file.id % 1000000007);
 }
 
-InstallFlow::InstallFlow(brls::Box* pane, ui::FocusSink* sink) : pane_(pane), sink_(sink) {}
+InstallFlow::InstallFlow(brls::Box* pane, ui::FocusSink* sink) : pane_(pane), sink_(sink) {
+    writeRuntimeLog("INFO", "INSTALL_FLOW", "CONSTRUCTOR_BEGIN");
+    writeRuntimeLog("INFO", "INSTALL_FLOW", pane_ && sink_ ? "CONSTRUCTOR_SUCCESS" : "CONSTRUCTOR_INVALID_ARGUMENT");
+}
 
 InstallFlow::~InstallFlow() {
     *flowAlive_ = false;
