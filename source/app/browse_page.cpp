@@ -486,7 +486,8 @@ void BrowsePage::onRowFocused(int row) {
     if (flow_->active() || row == focusedRow_) return;
     focusedRow_ = row;
     updateThumbnails(row);
-    if (row >= static_cast<int>(items_.size()) - 8) loadMore();
+    // Start fetching with more rows still available, so the next page is ready before the list ends.
+    if (row >= static_cast<int>(items_.size()) - 14) loadMore();
     if (previewDelay_) brls::cancelDelay(previewDelay_);
     showPreview(row);
 }

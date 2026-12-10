@@ -389,6 +389,30 @@ mm::gb::Page AppState::searchGlobal(const std::string& query, int page, mm::Game
     std::string errors;
     bool anySourceWorked = false;
     bool gamebananaLast = true;
+
+    // Search both GameBanana pages for this game. Search must not depend on which
+    // mods happened to be loaded earlier by Browse.
+    auto searchSource = [&](int64_t gamebananaGameId, const char* source) {
+        try {
+            auto pageResult = gb_->search(gamebananaGameId, query, page);
+            anySourceWorked = true;
+            gamebananaLast = gamebananaLast && pageResult.isLast;
+            result.totalCount += pageResult.totalCount;
+            for (auto& mod : pageResult.mods) {
+                if (gamebananaIds.insert(mod.id).second && sourceKeys.insert(mod.sourceKey).second)
+                    result.mods.push_back(std::move(mod));
+            }
+        } catch (const std::exception& e) {
+            if (!errors.empty()) errors += "\n";
+            errors += std::string(source) + ": " + e.what();
+        }
+    };
+
+    const auto& info = mm::gameInfo(game);
+    searchSource(info.gamebananaId, "GameBanana Switch");
+    if (info.gamebananaPcId != info.gamebananaId)
+        searchSource(info.gamebananaPcId, "GameBanana PC");
+
     if (!anySourceWorked)
         throw std::runtime_error(errors.empty() ? "No search source is available." : errors);
 
