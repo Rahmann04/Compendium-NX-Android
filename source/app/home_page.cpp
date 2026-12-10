@@ -4,9 +4,41 @@
 #include "ui.hpp"
 #include "runtime_log.hpp"
 
+#ifdef __ANDROID__
+#include <SDL_system.h>
+#include <jni.h>
+#endif
+
+
 namespace app {
 
 namespace {
+
+#ifdef __ANDROID__
+void launchP5R() {
+    JNIEnv* env = reinterpret_cast<JNIEnv*>(SDL_AndroidGetJNIEnv());
+    if (!env) return;
+    jclass cls = env->FindClass("org/libsdl/app/PlatformUtils");
+    if (!cls) {
+        env->ExceptionClear();
+        brls::Application::notify("P5R launcher is unavailable");
+        return;
+    }
+    jmethodID method = env->GetStaticMethodID(cls, "launchP5R", "()V");
+    if (!method) {
+        env->ExceptionClear();
+        env->DeleteLocalRef(cls);
+        brls::Application::notify("P5R launcher method is unavailable");
+        return;
+    }
+    env->CallStaticVoidMethod(cls, method);
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        brls::Application::notify("Could not open P5R launcher");
+    }
+    env->DeleteLocalRef(cls);
+}
+#endif
 
 brls::Box* statCard(const std::string& label, const std::string& value, const std::string& detail,
                     brls::Label** valueOut) {
@@ -134,7 +166,7 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
 
     writeRuntimeLog("INFO", "HOME_PAGE", "QUICK_ACCESS_ACTION_FACTORY_READY");
     auto addAction = [this, content](const char* glyph, const std::string& name,
-                                     const std::string& description, Page page) {
+                                     const std::string& description, std::function<void()> action) {
         writeRuntimeLog("INFO", "HOME_PAGE", "QUICK_ACCESS_ROW_CREATE_BEGIN");
         auto* row = ui::hbox();
         row->setFocusable(true);
@@ -159,12 +191,11 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
         row->addView(icon);
         row->addView(text);
         ui::tappable(row, ui::Tap::Act);
-        row->registerClickAction([this, page](brls::View*) {
-            // Defer page replacement until the click callback has returned; showPage clears
-            // this view tree, so doing it inline would destroy the active callback's owner.
-            auto navigate = onNavigate;
-            brls::delay(1, [navigate, page] {
-                if (navigate) navigate(page);
+        row->registerClickAction([action](brls::View*) {
+            // Defer actions until the click callback has returned. Navigation replaces
+            // this view tree, while the Android launcher may cross into Java via JNI.
+            brls::delay(1, [action] {
+                if (action) action();
             });
             return true;
         });
@@ -174,9 +205,18 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
         writeRuntimeLog("INFO", "HOME_PAGE", "QUICK_ACCESS_ROW_CREATE_SUCCESS");
     };
 
-    addAction(ui::icon::browse, "Browse mods", "Explore the GameBanana mod library", Page::Browse);
-    addAction(ui::icon::add, "Add mods", "Import an archive or install from a link", Page::AddMods);
-    addAction(ui::icon::myMods, "My mods", "Manage enabled mods and load order", Page::MyMods);
+#ifdef __ANDROID__
+    addAction(ui::icon::game, "Play P5R", "Launch Persona 5 Royal", [] { launchP5R(); });
+#endif
+    addAction(ui::icon::browse, "Browse mods", "Explore the GameBanana mod library", [this] {
+        if (onNavigate) onNavigate(Page::Browse);
+    });
+    addAction(ui::icon::add, "Add mods", "Import an archive or install from a link", [this] {
+        if (onNavigate) onNavigate(Page::AddMods);
+    });
+    addAction(ui::icon::myMods, "My mods", "Manage enabled mods and load order", [this] {
+        if (onNavigate) onNavigate(Page::MyMods);
+    });
     writeRuntimeLog("INFO", "HOME_PAGE", "QUICK_ACCESS_CREATED");
 
     writeRuntimeLog("INFO", "HOME_PAGE", "LIBRARY_SUBSCRIPTION_BEGIN");
