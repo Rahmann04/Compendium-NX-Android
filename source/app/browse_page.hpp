@@ -32,6 +32,7 @@ public:
 
 private:
     int rowCount() const { return static_cast<int>(items_.size()); }
+    void onListScrolled();
     void onRowFocused(int row);
     void onRowClicked(int row);
     void appendRows(size_t from);
