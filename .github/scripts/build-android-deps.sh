@@ -191,6 +191,7 @@ fetch_tag nghttp2 https://github.com/nghttp2/nghttp2.git v1.68.0
 cmake_build nghttp2 "$SRC/nghttp2" \
     -DENABLE_LIB_ONLY=ON \
     -DENABLE_APP=OFF \
+    -DBUILD_STATIC_LIBS=ON \
     -DENABLE_HPACK_TOOLS=OFF \
     -DENABLE_EXAMPLES=OFF \
     -DENABLE_TESTS=OFF \
