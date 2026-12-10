@@ -110,7 +110,11 @@ Sidebar::Sidebar() : brls::Box(brls::Axis::COLUMN) {
     ui::tappable(playRow_, ui::Tap::Act);
     playRow_->setHeight(52);
     playRow_->setMarginBottom(14);
+    playRow_->setBackgroundColor(ui::accentDim());
+    playRow_->setLineLeft(3);
+    playRow_->setLineColor(ui::accent());
     playIcon_->setTextColor(ui::accent());
+    playText_->setTextColor(ui::paper());
     playRow_->registerClickAction([](brls::View*) {
         launchP5R();
         return true;

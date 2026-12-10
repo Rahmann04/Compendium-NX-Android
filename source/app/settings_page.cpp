@@ -53,6 +53,13 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
         return l;
     };
 
+    auto* pageTitle = ui::label("Settings", 24, ui::paper());
+    pageTitle->setWidthPercentage(100);
+    pageTitle->setLineBottom(2);
+    pageTitle->setLineColor(ui::accent());
+    pageTitle->setMargins(0, 0, 12, 0);
+    content->addView(pageTitle);
+
     auto& st = AppState::get();
     const auto game = st.game();
     const auto& snap = st.snapshot();
