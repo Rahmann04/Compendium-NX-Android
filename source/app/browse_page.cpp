@@ -319,6 +319,8 @@ void BrowsePage::onLayout() {
     setAxis(stacked ? brls::Axis::COLUMN : brls::Axis::ROW);
     if (stacked) {
         left_->setWidth(brls::View::AUTO);
+        left_->setMinWidth(brls::View::AUTO);
+        left_->setMaxWidth(brls::View::AUTO);
         left_->setHeightPercentage(44);
         left_->setMinHeight(220);
         left_->setMaxHeightPercentage(52);
@@ -330,6 +332,8 @@ void BrowsePage::onLayout() {
         pane_->setPadding(16, 20, 16, 20);
     } else {
         left_->setHeight(brls::View::AUTO);
+        left_->setMinHeight(brls::View::AUTO);
+        left_->setMaxHeight(brls::View::AUTO);
         left_->setWidthPercentage(43);
         left_->setMinWidth(300);
         left_->setMaxWidth(540);
