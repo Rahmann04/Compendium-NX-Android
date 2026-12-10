@@ -6,6 +6,44 @@
 
 namespace app::ui {
 
+void applyTheme() {
+    auto& theme = brls::Theme::getDarkTheme();
+    theme.addColor("brls/clear", bg());
+    theme.addColor("brls/background", bg());
+    theme.addColor("brls/text", text());
+    theme.addColor("brls/text_disabled", muted());
+    theme.addColor("brls/click_pulse", nvgRGBA(0xe5, 0x35, 0x3b, 48));
+    theme.addColor("brls/accent", accent());
+    theme.addColor("brls/highlight/background", rowBg());
+    theme.addColor("brls/highlight/color1", accent());
+    theme.addColor("brls/highlight/color2", nvgRGB(0xff, 0x80, 0x7d));
+    theme.addColor("brls/applet_frame/separator", line());
+    theme.addColor("brls/sidebar/background", sidebarBg());
+    theme.addColor("brls/sidebar/active_item", accent());
+    theme.addColor("brls/sidebar/separator", line());
+    theme.addColor("brls/header/border", line());
+    theme.addColor("brls/header/rectangle", paper());
+    theme.addColor("brls/header/subtitle", muted());
+    theme.addColor("brls/button/primary_enabled_background", accent());
+    theme.addColor("brls/button/primary_disabled_background", rowBg());
+    theme.addColor("brls/button/primary_enabled_text", paper());
+    theme.addColor("brls/button/primary_disabled_text", muted());
+    theme.addColor("brls/button/default_enabled_background", rowBg());
+    theme.addColor("brls/button/default_disabled_background", panelBg());
+    theme.addColor("brls/button/default_enabled_text", text());
+    theme.addColor("brls/button/default_disabled_text", muted());
+    theme.addColor("brls/button/highlight_enabled_text", accent());
+    theme.addColor("brls/button/highlight_disabled_text", muted());
+    theme.addColor("brls/button/enabled_border_color", accent());
+    theme.addColor("brls/button/disabled_border_color", line());
+    theme.addColor("brls/list/listItem_value_color", accent());
+    theme.addColor("brls/slider/pointer_color", paper());
+    theme.addColor("brls/slider/pointer_border_color", accent());
+    theme.addColor("brls/slider/line_filled", accent());
+    theme.addColor("brls/slider/line_empty", line());
+    theme.addColor("brls/spinner/bar_color", nvgRGBA(0xf0, 0xeb, 0xdf, 80));
+}
+
 FocusSink::FocusSink() {
     setFocusable(true);
     setHideHighlight(true);

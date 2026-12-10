@@ -21,6 +21,7 @@
 #include "debug_script.hpp"
 #include "main_activity.hpp"
 #include "platform.hpp"
+#include "ui.hpp"
 
 namespace {
 
@@ -120,6 +121,8 @@ int main(int argc, char* argv[]) {
 
         brls::Application::getPlatform()->setThemeVariant(
             brls::ThemeVariant::DARK);
+
+        app::ui::applyTheme();
         brls::Application::setGlobalQuit(true);
 
         writeRuntimeLog("INFO", "PLATFORM_INIT_START");

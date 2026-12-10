@@ -25,6 +25,9 @@ inline NVGcolor warn() { return nvgRGB(0xf2, 0xc0, 0x70); }
 inline NVGcolor warnBg() { return nvgRGB(0x3b, 0x2e, 0x1e); }
 inline NVGcolor thumbBg() { return nvgRGB(0x2b, 0x2d, 0x34); }
 
+// Apply the same palette to Borealis' built-in cells, dialogs, buttons and controls.
+void applyTheme();
+
 // Material Icons code points (rendered through Borealis' icon fallback font).
 namespace icon {
 inline constexpr const char* browse = "\uE80B";    // public
