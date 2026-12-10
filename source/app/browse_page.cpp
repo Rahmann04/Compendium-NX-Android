@@ -505,6 +505,9 @@ void BrowsePage::loadMore() {
             scroll_->setVisibility(empty ? brls::Visibility::GONE : brls::Visibility::VISIBLE);
             listEmpty_->setVisibility(brls::Visibility::GONE);
             appendRows(firstNew);
+            // The ScrollingFrame content is detached from the normal view tree.
+            // Recalculate its content bounds after a batch of rows is appended.
+            scroll_->invalidate();
             if (wasEmpty && !empty) {
                 focusedRow_ = 0;
                 showPreview(0);
