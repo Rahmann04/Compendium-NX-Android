@@ -3,6 +3,7 @@
 #include <atomic>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <stdexcept>
 #include <string>
 
@@ -56,10 +57,35 @@ public:
     void cancelAll() override { cancelled_ = true; }
 
 private:
+    int64_t contentLengthAndRange(const std::string& url, std::string* finalUrl,
+                                  bool* supportsRanges);
     std::string userAgent_;
     std::string caBundle_;
     std::atomic<bool> cancelled_{false};
+    std::atomic<uint64_t> lastDownloadSpeedBps_{0};
 };
+
+
+#ifdef __ANDROID__
+// Android uses Cronet for buffered GET requests (API responses and images),
+// while libcurl retains streaming downloads, HEAD/size checks, and byte ranges.
+class AndroidHybridHttpClient final : public HttpClient {
+public:
+    AndroidHybridHttpClient(std::string userAgent, std::string caBundle = {});
+    ~AndroidHybridHttpClient() override;
+    std::string get(const std::string& url) override;
+    void download(const std::string& url, const fs::path& dest,
+                  const DownloadProgressFn& progress = {}) override;
+    int64_t contentLength(const std::string& url) override;
+    std::string getRange(const std::string& url, uint64_t from, uint64_t to,
+                         std::string* finalUrl = nullptr) override;
+    void cancelAll() override;
+
+private:
+    class Impl;
+    std::unique_ptr<Impl> impl_;
+};
+#endif
 
 std::string urlEncode(const std::string& s);
 

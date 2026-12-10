@@ -103,6 +103,11 @@ elseif(PLATFORM_ANDROID)
         IMPORTED_LOCATION "${ANDROID_DEPS}/lib/libcurl.a"
         INTERFACE_INCLUDE_DIRECTORIES "${ANDROID_DEPS}/include")
 
+    add_library(android_nghttp2 STATIC IMPORTED GLOBAL)
+    set_target_properties(android_nghttp2 PROPERTIES
+        IMPORTED_LOCATION "${ANDROID_DEPS}/lib/libnghttp2.a"
+        INTERFACE_INCLUDE_DIRECTORIES "${ANDROID_DEPS}/include")
+
     add_library(android_ssh2 STATIC IMPORTED GLOBAL)
     set_target_properties(android_ssh2 PROPERTIES
         IMPORTED_LOCATION "${ANDROID_DEPS}/lib/libssh2.a"
@@ -115,6 +120,7 @@ elseif(PLATFORM_ANDROID)
         android_lzma
         android_zstd
         android_curl
+        android_nghttp2
         android_ssh2
         android_ssl
         android_crypto
