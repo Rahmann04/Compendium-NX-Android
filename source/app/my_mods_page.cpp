@@ -23,8 +23,6 @@ std::string waitingText() {
 
 MyModsPage::MyModsPage() : brls::Box(brls::Axis::ROW) {
     writeRuntimeLog("INFO", "MY_MODS_PAGE", "CONSTRUCTOR_BEGIN");
-    setGrow(1);
-
     left_ = ui::vbox();
     auto* left = left_;
     left->setWidthPercentage(43);
@@ -74,6 +72,7 @@ MyModsPage::MyModsPage() : brls::Box(brls::Axis::ROW) {
     addView(left_);
     addView(pane_);
     addView(sink_);
+    setGrow(1);
     writeRuntimeLog("INFO", "MY_MODS_PAGE", "ROOT_ATTACH_SUCCESS");
     writeRuntimeLog("INFO", "MY_MODS_PAGE", "INITIAL_REBUILD_BEGIN");
     rebuild();
@@ -89,6 +88,9 @@ MyModsPage::~MyModsPage() {
 brls::View* MyModsPage::getDefaultFocus() { return list_->getDefaultFocus(); }
 
 void MyModsPage::onLayout() {
+    // Layout can be requested before the constructor has finished creating both panes.
+    if (!left_ || !pane_) return;
+
     const bool stacked = getWidth() < 860.0f;
     if (stacked == stackedLayout_) return;
 

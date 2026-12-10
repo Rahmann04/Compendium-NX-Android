@@ -128,8 +128,6 @@ mm::gb::Sort nextSort(mm::gb::Sort s) {
 
 BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode_(searchMode) {
     writeRuntimeLog("INFO", "BROWSE_PAGE", searchMode_ ? "CONSTRUCTOR_BEGIN search=true" : "CONSTRUCTOR_BEGIN search=false");
-    setGrow(1);
-
     // Left: list
     left_ = ui::vbox();
     auto* left = left_;
@@ -221,6 +219,7 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
     pane_->setLineLeft(2);
     pane_->setLineColor(ui::accent());
     sink_ = new ui::FocusSink();
+    setGrow(1);
     writeRuntimeLog("INFO", "BROWSE_PAGE", "INSTALL_FLOW_CREATE_BEGIN");
     flow_ = makeFlow();
     writeRuntimeLog("INFO", "BROWSE_PAGE", "INSTALL_FLOW_CREATE_SUCCESS");
@@ -340,6 +339,9 @@ BrowsePage::~BrowsePage() {
 
 
 void BrowsePage::onLayout() {
+    // Layout can be requested while the constructor is still assembling its child tree.
+    if (!left_ || !pane_) return;
+
     // A two-column preview is useful on landscape/tablet screens, but becomes cramped
     // on narrow portrait displays. Stack the list above the preview below this width.
     const bool stacked = getWidth() < 860.0f;

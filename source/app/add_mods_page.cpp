@@ -110,8 +110,6 @@ AddModsPage::AddModsPage() : brls::Box(brls::Axis::ROW) {
 #ifdef __ANDROID__
     activeAddModsPage = this;
 #endif
-    setGrow(1);
-
     left_ = ui::vbox();
     auto* left = left_;
     left->setWidthPercentage(43);
@@ -156,6 +154,7 @@ AddModsPage::AddModsPage() : brls::Box(brls::Axis::ROW) {
     addView(left_);
     addView(pane_);
     addView(sink_);
+    setGrow(1);
     writeRuntimeLog("INFO", "ADD_MODS_PAGE", "ROOT_ATTACH_SUCCESS");
     writeRuntimeLog("INFO", "ADD_MODS_PAGE", "INITIAL_REBUILD_BEGIN");
     rebuild();
@@ -174,6 +173,9 @@ AddModsPage::~AddModsPage() {
 brls::View* AddModsPage::getDefaultFocus() { return list_->getDefaultFocus(); }
 
 void AddModsPage::onLayout() {
+    // Yoga may request layout before the constructor has assembled the page tree.
+    if (!left_ || !pane_) return;
+
     const bool stacked = getWidth() < 860.0f;
     if (stacked == stackedLayout_) return;
 
