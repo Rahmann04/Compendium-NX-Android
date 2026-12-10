@@ -7,7 +7,8 @@ namespace app {
 
 namespace {
 
-brls::Box* statCard(const std::string& label, const std::string& value, const std::string& detail) {
+brls::Box* statCard(const std::string& label, const std::string& value, const std::string& detail,
+                    brls::Label** valueOut) {
     auto* card = ui::vbox();
     card->setGrow(1);
     card->setMinWidth(0);
@@ -24,6 +25,7 @@ brls::Box* statCard(const std::string& label, const std::string& value, const st
     number->setWidthPercentage(100);
     number->setMarginTop(5);
     card->addView(number);
+    if (valueOut) *valueOut = number;
 
     auto* caption = ui::label(detail, 13, ui::muted());
     caption->setWidthPercentage(100);
@@ -89,9 +91,9 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     stats_ = ui::hbox();
     stats_->setAlignItems(brls::AlignItems::STRETCH);
     stats_->setMarginBottom(22);
-    stats_->addView(statCard("INSTALLED MODS", std::to_string(mods.size()), "In this game"));
-    stats_->addView(statCard("ENABLED", std::to_string(enabled), "Currently active"));
-    stats_->addView(statCard("FREE STORAGE", formatSize(state.freeSpace()), "Available space"));
+    stats_->addView(statCard("INSTALLED MODS", std::to_string(mods.size()), "In this game", &modsValue_));
+    stats_->addView(statCard("ENABLED", std::to_string(enabled), "Currently active", &enabledValue_));
+    stats_->addView(statCard("FREE STORAGE", formatSize(state.freeSpace()), "Available space", &storageValue_));
     content->addView(stats_);
 
     auto* section = ui::label("QUICK ACCESS", 13, ui::accent());
@@ -138,6 +140,24 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     addAction(ui::icon::browse, "Browse mods", "Explore the GameBanana mod library", Page::Browse);
     addAction(ui::icon::add, "Add mods", "Import an archive or install from a link", Page::AddMods);
     addAction(ui::icon::myMods, "My mods", "Manage enabled mods and load order", Page::MyMods);
+
+    librarySub_ = state.libraryChanged()->subscribe([this] { refreshStats(); });
+    refreshStats();
+}
+
+HomePage::~HomePage() {
+    AppState::get().libraryChanged()->unsubscribe(librarySub_);
+}
+
+void HomePage::refreshStats() {
+    auto& state = AppState::get();
+    const auto mods = state.mods(state.game());
+    size_t enabled = 0;
+    for (const auto* mod : mods)
+        if (mod && mod->enabled) ++enabled;
+    if (modsValue_) modsValue_->setText(std::to_string(mods.size()));
+    if (enabledValue_) enabledValue_->setText(std::to_string(enabled));
+    if (storageValue_) storageValue_->setText(formatSize(state.freeSpace()));
 }
 
 brls::View* HomePage::getDefaultFocus() {
