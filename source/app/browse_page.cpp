@@ -330,6 +330,7 @@ void BrowsePage::reload() {
     total_ = 0;
     reachedEnd_ = false;
     focusedRow_ = -1;
+    lastThumbnailScrollRow_ = -1;
     updateHeader();
     ++generation_;
     rows_.clear();
@@ -491,10 +492,23 @@ void BrowsePage::refreshCells() {
 }
 
 void BrowsePage::onListScrolled() {
-    if (flow_->active() || loading_ || reachedEnd_ || rows_.empty()) return;
+    if (flow_->active() || rows_.empty()) return;
+
+    // Load thumbnails around the first visible row even when focus stays on another row.
+    // The list has 28 px top padding and fixed 74 px rows.
+    constexpr float rowHeight = 74.0f;
+    constexpr float topPadding = 28.0f;
+    const float offset = std::max(0.0f, scroll_->getContentOffsetY() - topPadding);
+    const int firstVisibleRow = static_cast<int>(offset / rowHeight);
+    if (firstVisibleRow != lastThumbnailScrollRow_) {
+        lastThumbnailScrollRow_ = firstVisibleRow;
+        updateThumbnails(firstVisibleRow + 8);
+    }
+
+    if (loading_ || reachedEnd_) return;
 
     // Match the existing controller prefetch window: about 14 rows before the end.
-    constexpr float prefetchDistance = 14.0f * 74.0f;
+    constexpr float prefetchDistance = 14.0f * rowHeight;
     const float visibleBottom = scroll_->getContentOffsetY() + scroll_->getHeight();
     const float prefetchStart = list_->getHeight() - prefetchDistance;
     if (visibleBottom >= prefetchStart) loadMore();

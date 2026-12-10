@@ -65,6 +65,7 @@ private:
     bool loading_ = false;
     bool reachedEnd_ = false;
     int focusedRow_ = -1;
+    int lastThumbnailScrollRow_ = -1;
     size_t previewDelay_ = 0;
 
     std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);

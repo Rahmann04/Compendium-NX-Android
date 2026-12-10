@@ -184,6 +184,9 @@ private:
     };
     std::map<std::string, std::vector<ImageRequest>> imageLoads_;
     std::list<std::pair<std::string, std::shared_ptr<std::string>>> images_;
+#ifdef __ANDROID__
+    std::mutex imageCacheMutex_;
+#endif
 };
 
 // Text helpers shared by the views.

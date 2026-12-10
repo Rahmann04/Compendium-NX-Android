@@ -1,11 +1,16 @@
 #include "app_state.hpp"
 
+#include <algorithm>
 #include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <ctime>
+#include <fstream>
+#include <iomanip>
 #include <new>
 #include <regex>
 #include <stdexcept>
+#include <sstream>
 
 #include <webp/decode.h>
 
@@ -532,6 +537,98 @@ bool isWebp(const std::string& data) {
     return data.size() > 12 && data.compare(0, 4, "RIFF") == 0 && data.compare(8, 4, "WEBP") == 0;
 }
 
+#ifdef __ANDROID__
+constexpr uint64_t kThumbnailCacheMaxBytes = 100ull * 1024ull * 1024ull;
+constexpr size_t kThumbnailCacheMaxFiles = 300;
+
+std::string thumbnailCacheFilename(const std::string& url) {
+    uint64_t hash = 14695981039346656037ull;
+    for (unsigned char c : url) {
+        hash ^= c;
+        hash *= 1099511628211ull;
+    }
+    std::ostringstream name;
+    name << std::hex << std::setw(16) << std::setfill('0') << hash << ".img";
+    return name.str();
+}
+
+bool readThumbnailCache(const mm::fs::path& path, std::string& data) {
+    std::error_code ec;
+    const auto size = mm::fs::file_size(path, ec);
+    if (ec || size == 0 || size > 16ull * 1024ull * 1024ull) return false;
+    std::ifstream file(path, std::ios::binary);
+    if (!file) return false;
+    data.resize(static_cast<size_t>(size));
+    if (!file.read(data.data(), static_cast<std::streamsize>(data.size()))) {
+        data.clear();
+        return false;
+    }
+    return true;
+}
+
+void writeThumbnailCache(const mm::fs::path& path, const std::string& data) {
+    if (data.empty()) return;
+    std::error_code ec;
+    mm::fs::create_directories(path.parent_path(), ec);
+    if (ec) return;
+    auto temporary = path;
+    temporary += ".tmp";
+    {
+        std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
+        if (!file) return;
+        file.write(data.data(), static_cast<std::streamsize>(data.size()));
+        file.flush();
+        if (!file) {
+            file.close();
+            mm::fs::remove(temporary, ec);
+            return;
+        }
+    }
+    mm::fs::rename(temporary, path, ec);
+    if (ec) {
+        ec.clear();
+        mm::fs::remove(path, ec);
+        ec.clear();
+        mm::fs::rename(temporary, path, ec);
+    }
+    if (ec) mm::fs::remove(temporary, ec);
+}
+
+void pruneThumbnailCache(const mm::fs::path& directory) {
+    struct Entry {
+        mm::fs::path path;
+        uint64_t size;
+        mm::fs::file_time_type lastUsed;
+    };
+    std::vector<Entry> entries;
+    uint64_t totalBytes = 0;
+    std::error_code ec;
+    if (!mm::fs::exists(directory, ec)) return;
+    for (mm::fs::directory_iterator it(directory, ec), end; it != end && !ec; it.increment(ec)) {
+        if (!it->is_regular_file(ec) || it->path().extension() != ".img") continue;
+        const auto size = it->file_size(ec);
+        if (ec) { ec.clear(); continue; }
+        const auto lastUsed = it->last_write_time(ec);
+        if (ec) { ec.clear(); continue; }
+        entries.push_back({it->path(), size, lastUsed});
+        totalBytes += size;
+    }
+    std::sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) {
+        return a.lastUsed < b.lastUsed;
+    });
+    size_t remaining = entries.size();
+    for (const auto& entry : entries) {
+        if (remaining <= kThumbnailCacheMaxFiles && totalBytes <= kThumbnailCacheMaxBytes) break;
+        ec.clear();
+        mm::fs::remove(entry.path, ec);
+        if (!ec) {
+            totalBytes -= std::min<uint64_t>(totalBytes, entry.size);
+            --remaining;
+        }
+    }
+}
+#endif
+
 // Borealis decodes JPEG/PNG itself; many GameBanana previews are WebP, which we decode.
 void setImageData(brls::Image* image, const std::string& data) {
     if (!isWebp(data)) {
@@ -569,23 +666,44 @@ void AppState::loadImage(brls::Image* image, const std::string& url, std::functi
 #endif
         auto data = std::make_shared<std::string>();
         try {
+#ifdef __ANDROID__
+            const auto cachePath = dataDir_ / "thumbnail-cache" / thumbnailCacheFilename(url);
+            bool fromCache = false;
+            {
+                std::lock_guard lock(imageCacheMutex_);
+                fromCache = readThumbnailCache(cachePath, *data);
+                if (fromCache) {
+                    std::error_code ec;
+                    mm::fs::last_write_time(cachePath, mm::fs::file_time_type::clock::now(), ec);
+                }
+            }
+            if (!fromCache) {
+                *data = http_->get(url);
+                if (!data->empty()) {
+                    std::lock_guard lock(imageCacheMutex_);
+                    writeThumbnailCache(cachePath, *data);
+                    pruneThumbnailCache(dataDir_ / "thumbnail-cache");
+                }
+            }
+#else
             *data = http_->get(url);
+#endif
         } catch (const std::exception& e) {
             brls::Logger::warning("image {} failed: {}", url, e.what());
             brls::sync([this, url] { imageLoads_.erase(url); });
             return;
         }
-
+        if (data->empty()) {
+            brls::sync([this, url] { imageLoads_.erase(url); });
+            return;
+        }
         brls::sync([this, url, data] {
             auto pending = imageLoads_.find(url);
             if (pending == imageLoads_.end()) return;
-
             auto requests = std::move(pending->second);
             imageLoads_.erase(pending);
-
             images_.emplace_front(url, data);
             while (images_.size() > 80) images_.pop_back();
-
             for (const auto& request : requests) {
                 if (request.image && request.stillWanted && request.stillWanted())
                     setImageData(request.image, *data);
