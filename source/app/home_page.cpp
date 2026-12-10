@@ -129,7 +129,12 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
         row->addView(text);
         ui::tappable(row, ui::Tap::Act);
         row->registerClickAction([this, page](brls::View*) {
-            if (onNavigate) onNavigate(page);
+            // Defer page replacement until the click callback has returned; showPage clears
+            // this view tree, so doing it inline would destroy the active callback's owner.
+            auto navigate = onNavigate;
+            brls::delay(1, [navigate, page] {
+                if (navigate) navigate(page);
+            });
             return true;
         });
         row->updateActionHint(brls::BUTTON_A, "Open");
