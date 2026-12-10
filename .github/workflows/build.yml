@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [fix/android-search-pagination]
+    branches: [fix/android-search-pagination, optimization/android-network-apk]
   workflow_dispatch:
 
 permissions:
@@ -151,3 +151,4 @@ jobs:
           path: library/borealis/android-project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+          compression-level: 9
