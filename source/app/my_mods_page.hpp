@@ -23,6 +23,7 @@ public:
     MyModsPage();
     ~MyModsPage() override;
     brls::View* getDefaultFocus() override;
+    void onLayout() override;
 
 private:
     void rebuild();
@@ -48,6 +49,8 @@ private:
     std::shared_ptr<bool> detailsToken_ = std::make_shared<bool>(false);  // the details on screen
     bool busy_ = false;
     std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
+    brls::Box* left_ = nullptr;
+    bool stackedLayout_ = false;
     brls::Box* list_ = nullptr;
     brls::Box* pane_ = nullptr;
     brls::VoidEvent::Subscription libSub_;

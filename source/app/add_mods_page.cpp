@@ -110,14 +110,17 @@ AddModsPage::AddModsPage() : brls::Box(brls::Axis::ROW) {
 #endif
     setGrow(1);
 
-    auto* left = ui::vbox();
-    left->setWidth(500);
+    left_ = ui::vbox();
+    auto* left = left_;
+    left->setWidthPercentage(43);
+    left->setMinWidth(300);
+    left->setMaxWidth(540);
     left->setShrink(0);
     left->setPadding(20, 14, 0, 16);
     left->setLineRight(1);
     left->setLineColor(ui::line());
     auto* title = ui::label("Add mods", 22, ui::text());
-    title->setWidth(400);
+    title->setWidthPercentage(100);
     title->setMargins(0, 6, 10, 6);
     left->addView(title);
     list_ = ui::vbox();
@@ -133,6 +136,8 @@ AddModsPage::AddModsPage() : brls::Box(brls::Axis::ROW) {
     pane_->setGrow(1);
     pane_->setPadding(24, 30, 20, 30);
     pane_->setBackgroundColor(ui::panelBg());
+    pane_->setLineLeft(2);
+    pane_->setLineColor(ui::accent());
     addView(pane_);
 
     sink_ = new ui::FocusSink();
@@ -156,6 +161,42 @@ AddModsPage::~AddModsPage() {
 }
 
 brls::View* AddModsPage::getDefaultFocus() { return list_->getDefaultFocus(); }
+
+void AddModsPage::onLayout() {
+    const bool stacked = getWidth() < 860.0f;
+    if (stacked == stackedLayout_) return;
+
+    stackedLayout_ = stacked;
+    setAxis(stacked ? brls::Axis::COLUMN : brls::Axis::ROW);
+    if (stacked) {
+        left_->setWidth(brls::View::AUTO);
+        left_->setMinWidth(brls::View::AUTO);
+        left_->setMaxWidth(brls::View::AUTO);
+        left_->setHeightPercentage(44);
+        left_->setMinHeight(220);
+        left_->setMaxHeightPercentage(52);
+        left_->setShrink(0);
+        pane_->setWidth(brls::View::AUTO);
+        pane_->setHeight(brls::View::AUTO);
+        pane_->setMinHeight(260);
+        pane_->setGrow(1);
+        pane_->setPadding(16, 20, 16, 20);
+    } else {
+        left_->setHeight(brls::View::AUTO);
+        left_->setMinHeight(brls::View::AUTO);
+        left_->setMaxHeight(brls::View::AUTO);
+        left_->setWidthPercentage(43);
+        left_->setMinWidth(300);
+        left_->setMaxWidth(540);
+        left_->setShrink(0);
+        pane_->setWidth(brls::View::AUTO);
+        pane_->setHeight(brls::View::AUTO);
+        pane_->setMinHeight(brls::View::AUTO);
+        pane_->setGrow(1);
+        pane_->setPadding(24, 30, 20, 30);
+    }
+}
+
 
 void AddModsPage::clearPane() {
     ui::parkFocusIfInside(pane_, sink_);
@@ -220,7 +261,8 @@ void AddModsPage::rebuild() {
         ui::tappable(row);
         row->addView(ui::label(ui::icon::file, 24, ui::accent()));
         auto* text = ui::vbox();
-        text->setWidth(330);
+        text->setGrow(1);
+        text->setShrink(1);
         text->setMarginLeft(12);
         text->addView(ui::label(path.filename().string(), 17, ui::text()));
         std::error_code ec;

@@ -21,6 +21,7 @@ public:
     AddModsPage();
     ~AddModsPage() override;
     brls::View* getDefaultFocus() override;
+    void onLayout() override;
 #ifdef __ANDROID__
     static void onAndroidStorageFileSelected(const std::string& path);
 #endif
@@ -43,6 +44,8 @@ private:
     void openLink(const std::string& url);
 
     std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
+    brls::Box* left_ = nullptr;
+    bool stackedLayout_ = false;
     brls::Box* list_ = nullptr;
     brls::Box* pane_ = nullptr;
     brls::View* linkRow_ = nullptr;
