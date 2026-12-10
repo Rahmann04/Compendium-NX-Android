@@ -1,5 +1,7 @@
 #include <curl/curl.h>
 
+#include <chrono>
+
 #include <algorithm>
 #include <array>
 #include <cctype>
