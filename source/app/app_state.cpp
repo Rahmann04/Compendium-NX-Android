@@ -111,7 +111,11 @@ void AppState::init() {
         else if (level == brls::LogLevel::LOG_WARNING) mm::log::warn(text);
     });
 
+#ifdef __ANDROID__
+    http_ = std::make_unique<mm::AndroidHybridHttpClient>(platform::userAgent(), platform::caBundle());
+#else
     http_ = std::make_unique<mm::CurlHttpClient>(platform::userAgent(), platform::caBundle());
+#endif
     gb_ = std::make_unique<mm::gb::Client>(*http_);
     library_ = std::make_unique<mm::Library>(platform::sdRoot(), dataDir_);
     library_->setFreeSpace(platform::freeSpaceBytes);
