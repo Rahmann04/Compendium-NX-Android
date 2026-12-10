@@ -132,18 +132,13 @@ AddModsPage::AddModsPage() : brls::Box(brls::Axis::ROW) {
     scroll->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);
     scroll->setContentView(list_);
     left->addView(scroll);
-    addView(left);
-
     pane_ = ui::vbox();
     pane_->setGrow(1);
     pane_->setPadding(24, 30, 20, 30);
     pane_->setBackgroundColor(ui::panelBg());
     pane_->setLineLeft(2);
     pane_->setLineColor(ui::accent());
-    addView(pane_);
-
     sink_ = new ui::FocusSink();
-    addView(sink_);
     flow_ = std::make_unique<InstallFlow>(pane_, sink_);
     flow_->onExit = [this] {
         if (server_.running())
@@ -151,6 +146,11 @@ AddModsPage::AddModsPage() : brls::Box(brls::Axis::ROW) {
         else
             rebuild();
     };
+
+    // Attach only after the panes, focus sink and install flow are fully initialized.
+    addView(left_);
+    addView(pane_);
+    addView(sink_);
     rebuild();
 }
 

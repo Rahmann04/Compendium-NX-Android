@@ -47,18 +47,13 @@ MyModsPage::MyModsPage() : brls::Box(brls::Axis::ROW) {
     scroll->setGrow(1);
     scroll->setContentView(list_);
     left->addView(scroll);
-    addView(left);
-
     pane_ = ui::vbox();
     pane_->setGrow(1);
     pane_->setPadding(24, 30, 20, 30);
     pane_->setBackgroundColor(ui::panelBg());
     pane_->setLineLeft(2);
     pane_->setLineColor(ui::accent());
-    addView(pane_);
-
     sink_ = new ui::FocusSink();
-    addView(sink_);
     flow_ = std::make_unique<InstallFlow>(pane_, sink_);
     flow_->onExit = [this] { rebuild(); };
     libSub_ = AppState::get().libraryChanged()->subscribe([this] {
@@ -67,6 +62,11 @@ MyModsPage::MyModsPage() : brls::Box(brls::Axis::ROW) {
         else
             dirty_ = true;  // catch up when the job or the install screen is done
     });
+
+    // Attach only after the panes, focus sink and install flow are fully initialized.
+    addView(left_);
+    addView(pane_);
+    addView(sink_);
     rebuild();
 }
 
@@ -187,8 +187,12 @@ void MyModsPage::rebuild() {
     }
 
     std::set<std::string> conflicted;
-    for (const auto& c : st.snapshot().conflicts.at(st.game()))
-        for (const auto& id : c.modIds) conflicted.insert(id);
+    const auto& conflicts = st.snapshot().conflicts;
+    auto conflictIt = conflicts.find(st.game());
+    if (conflictIt != conflicts.end()) {
+        for (const auto& c : conflictIt->second)
+            for (const auto& id : c.modIds) conflicted.insert(id);
+    }
 
     brls::View* focusTarget = nullptr;
     int n = 1;
@@ -366,13 +370,17 @@ void MyModsPage::showDetails(const std::string& id) {
     };
 
     std::map<std::string, int> overrides, overriddenBy;
-    for (const auto& c : st.snapshot().conflicts.at(m->game)) {
-        auto pos = std::find(c.modIds.begin(), c.modIds.end(), id);
-        if (pos == c.modIds.end()) continue;
-        if (pos == c.modIds.begin())
-            for (auto it = c.modIds.begin() + 1; it != c.modIds.end(); ++it) overrides[*it]++;
-        else
-            overriddenBy[c.modIds.front()]++;
+    const auto& conflicts = st.snapshot().conflicts;
+    auto conflictIt = conflicts.find(m->game);
+    if (conflictIt != conflicts.end()) {
+        for (const auto& c : conflictIt->second) {
+            auto pos = std::find(c.modIds.begin(), c.modIds.end(), id);
+            if (pos == c.modIds.end()) continue;
+            if (pos == c.modIds.begin())
+                for (auto it = c.modIds.begin() + 1; it != c.modIds.end(); ++it) overrides[*it]++;
+            else
+                overriddenBy[c.modIds.front()]++;
+        }
     }
     auto files = [](int n) { return std::to_string(n) + (n == 1 ? " file" : " files"); };
     for (auto& [other, n] : overrides)

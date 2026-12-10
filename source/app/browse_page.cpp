@@ -211,8 +211,6 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
     scroll_->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);  // keep the highlighted mod mid-screen
     scroll_->setContentView(list_);
     left->addView(scroll_);
-    addView(left);
-
     // Right: preview / install pane
     pane_ = ui::vbox();
     pane_->setGrow(1);
@@ -220,10 +218,7 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
     pane_->setBackgroundColor(ui::panelBg());
     pane_->setLineLeft(2);
     pane_->setLineColor(ui::accent());
-    addView(pane_);
-
     sink_ = new ui::FocusSink();
-    addView(sink_);
     flow_ = makeFlow();
 
     // Page-wide actions (they show in the footer while anything inside has focus).
@@ -257,6 +252,11 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
     });
 
     libSub_ = AppState::get().libraryChanged()->subscribe([this] { refreshCells(); });
+
+    // Attach the completed view tree only after all page members and callbacks exist.
+    addView(left_);
+    addView(pane_);
+    addView(sink_);
 
     if (searchMode_) {
         updateHeader();
