@@ -178,10 +178,12 @@ brls::Box* focusRow() {
     auto* b = hbox();
     b->setFocusable(true);
     b->setBackgroundColor(rowBg());
-    b->setCornerRadius(4);
-    b->setHighlightCornerRadius(6);
-    b->setPadding(8, 12, 8, 12);
-    b->setMarginBottom(6);
+    b->setCornerRadius(3);
+    b->setHighlightCornerRadius(4);
+    b->setLineLeft(3);
+    b->setLineColor(line());
+    b->setPadding(10, 14, 10, 14);
+    b->setMarginBottom(8);
     return b;
 }
 

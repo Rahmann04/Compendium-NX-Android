@@ -44,11 +44,13 @@ constexpr float kCollapsedWidth = 76;
 brls::Box* Sidebar::makeRow(const char* icon, const std::string& text, brls::Label** iconOut, brls::Label** textOut) {
     auto* row = ui::hbox();
     row->setFocusable(true);
-    row->setHeight(52);
+    row->setHeight(54);
     row->setPadding(0, 14, 0, 16);
-    row->setMarginBottom(4);
-    row->setCornerRadius(4);
-    row->setHighlightCornerRadius(6);
+    row->setMarginBottom(5);
+    row->setCornerRadius(3);
+    row->setHighlightCornerRadius(4);
+    row->setLineLeft(3);
+    row->setLineColor(ui::line());
     auto* i = ui::label(icon, 26, ui::muted());
     i->setWidth(30);
     auto* t = ui::label(text, 19, ui::text());
@@ -155,8 +157,10 @@ void Sidebar::setActive(Page page) {
     for (auto& i : items_) {
         bool on = i.page == page;
         i.row->setBackgroundColor(on ? ui::accentDim() : nvgRGBA(0, 0, 0, 0));
+        i.row->setLineLeft(on ? 4 : 0);
+        i.row->setLineColor(ui::accent());
         i.icon->setTextColor(on ? ui::accent() : ui::muted());
-        i.text->setTextColor(on ? ui::accent() : ui::text());
+        i.text->setTextColor(on ? ui::paper() : ui::text());
     }
 }
 

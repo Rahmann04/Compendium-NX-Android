@@ -7,20 +7,23 @@
 
 namespace app::ui {
 
-// Palette (dark, Switch-like with the system cyan as the accent).
-inline NVGcolor bg() { return nvgRGB(0x2b, 0x2b, 0x2b); }
-inline NVGcolor sidebarBg() { return nvgRGB(0x24, 0x24, 0x24); }
-inline NVGcolor panelBg() { return nvgRGB(0x32, 0x32, 0x32); }
-inline NVGcolor rowBg() { return nvgRGB(0x30, 0x30, 0x30); }
-inline NVGcolor line() { return nvgRGB(0x3b, 0x3b, 0x3b); }
-inline NVGcolor text() { return nvgRGB(0xea, 0xea, 0xea); }
-inline NVGcolor muted() { return nvgRGB(0x9a, 0x9a, 0x9a); }
-inline NVGcolor accent() { return nvgRGB(0x00, 0xc3, 0xe3); }
-inline NVGcolor accentDim() { return nvgRGB(0x1f, 0x3a, 0x40); }
-inline NVGcolor ok() { return nvgRGB(0x5d, 0xca, 0xa5); }
-inline NVGcolor warn() { return nvgRGB(0xfa, 0xc7, 0x75); }
-inline NVGcolor warnBg() { return nvgRGB(0x3a, 0x30, 0x20); }
-inline NVGcolor thumbBg() { return nvgRGB(0x3a, 0x3a, 0x3a); }
+// Compendium's original P5R-inspired visual system: ink-black surfaces, warm paper text,
+// and a restrained signal-red accent. Keep status colors distinct from the brand accent.
+inline NVGcolor bg() { return nvgRGB(0x10, 0x11, 0x15); }
+inline NVGcolor sidebarBg() { return nvgRGB(0x09, 0x0a, 0x0d); }
+inline NVGcolor panelBg() { return nvgRGB(0x19, 0x1b, 0x21); }
+inline NVGcolor rowBg() { return nvgRGB(0x20, 0x22, 0x29); }
+inline NVGcolor line() { return nvgRGB(0x37, 0x39, 0x42); }
+inline NVGcolor text() { return nvgRGB(0xf3, 0xf0, 0xe9); }
+inline NVGcolor muted() { return nvgRGB(0xa5, 0xa2, 0x9d); }
+inline NVGcolor accent() { return nvgRGB(0xe5, 0x35, 0x3b); }
+inline NVGcolor accentDim() { return nvgRGB(0x3d, 0x17, 0x1c); }
+inline NVGcolor paper() { return nvgRGB(0xf0, 0xeb, 0xdf); }
+inline NVGcolor paperInk() { return nvgRGB(0x18, 0x19, 0x1d); }
+inline NVGcolor ok() { return nvgRGB(0x69, 0xc7, 0xa5); }
+inline NVGcolor warn() { return nvgRGB(0xf2, 0xc0, 0x70); }
+inline NVGcolor warnBg() { return nvgRGB(0x3b, 0x2e, 0x1e); }
+inline NVGcolor thumbBg() { return nvgRGB(0x2b, 0x2d, 0x34); }
 
 // Material Icons code points (rendered through Borealis' icon fallback font).
 namespace icon {
