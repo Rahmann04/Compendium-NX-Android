@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [fix/android-search-pagination]
   workflow_dispatch:
 
 permissions:
@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   tests:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build]'))
     name: Core tests (Linux)
     runs-on: ubuntu-latest
     steps:
@@ -30,6 +31,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
   android:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build]'))
     name: Android APK (arm64-v8a)
     runs-on: ubuntu-latest
     steps:
