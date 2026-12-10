@@ -47,11 +47,23 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
+
+      - name: Cache Android SDK and NDK
+        uses: actions/cache@v4
+        with:
+          path: |
+            /usr/local/lib/android/sdk/platforms/android-34
+            /usr/local/lib/android/sdk/build-tools/34.0.0
+            /usr/local/lib/android/sdk/ndk/30.0.16248370
+          key: ${{ runner.os }}-android-sdk-34-ndk-30.0.16248370-v1
 
       - name: Install Android SDK and NDK
         run: |
@@ -61,6 +73,15 @@ jobs:
             "ndk;30.0.16248370"
 
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
+
+      - name: Cache Android native dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            build-android-deps/src
+            build-android-deps/build
+            build-android-deps/install
+          key: ${{ runner.os }}-android-native-deps-ndk30-api24-arm64-${{ hashFiles('.github/scripts/build-android-deps.sh') }}
 
       - name: Build Android static dependencies
         run: |
