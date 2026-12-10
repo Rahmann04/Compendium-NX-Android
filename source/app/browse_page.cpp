@@ -74,7 +74,7 @@ public:
         const float width = getWidth();
         if (width <= 0.0f) return;
         const float target = std::max(120.0f, width - 166.0f);
-        if (std::abs(target - textWidth) > 1.0f) {
+        if (target > textWidth + 1.0f || target < textWidth - 1.0f) {
             textWidth = target;
             textBox->setWidth(textWidth);
         }
