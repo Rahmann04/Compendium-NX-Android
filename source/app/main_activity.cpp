@@ -42,6 +42,8 @@ brls::View* MainActivity::createContentView() {
     root->addView(content_);
     sink_ = new ui::FocusSink();
     root->addView(sink_);
+    transition_ = new ui::PaperTransition();
+    root->addView(transition_);
 
     // B inside a page goes back to the sidebar (screens with their own B handle it first);
     // B on the sidebar keeps Borealis' "exit the app?" prompt.
@@ -178,6 +180,8 @@ void MainActivity::showPage(Page page) {
     content_->addView(view);
     // Pages that are still loading pick focus up from the sink themselves.
     if (focusWasInPage) ui::tryFocus(view);
+    if (hasShownPage_ && transition_) transition_->play();
+    hasShownPage_ = true;
 }
 
 }  // namespace app

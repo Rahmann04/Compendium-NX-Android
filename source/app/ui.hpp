@@ -28,6 +28,20 @@ inline NVGcolor thumbBg() { return nvgRGB(0x2b, 0x2d, 0x34); }
 // Apply the same palette to Borealis' built-in cells, dialogs, buttons and controls.
 void applyTheme();
 
+ // Short paper-sheet wipe used only as a visual page transition. It never owns focus.
+class PaperTransition : public brls::View {
+public:
+    PaperTransition();
+    ~PaperTransition() override;
+    void play();
+    brls::View* hitTest(brls::Point point) override;
+    void draw(NVGcontext* vg, float x, float y, float width, float height,
+              brls::Style style, brls::FrameContext* ctx) override;
+
+private:
+    brls::Animatable progress_{1.0f};
+};
+
 // Material Icons code points (rendered through Borealis' icon fallback font).
 namespace icon {
 inline constexpr const char* browse = "\uE80B";    // public

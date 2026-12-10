@@ -6,6 +6,79 @@
 
 namespace app::ui {
 
+PaperTransition::PaperTransition() {
+    setFocusable(false);
+    setHideHighlight(true);
+    setPositionType(brls::PositionType::ABSOLUTE);
+    setPositionLeft(0);
+    setPositionTop(0);
+    setWidthPercentage(100);
+    setHeightPercentage(100);
+    setVisibility(brls::Visibility::GONE);
+}
+
+PaperTransition::~PaperTransition() {
+    progress_.stop();
+}
+
+void PaperTransition::play() {
+    if (progress_.isRunning()) progress_.stop();
+    progress_.reset(0.0f);
+    progress_.addStep(1.0f, 360, tweeny::easing::quadraticOut);
+    progress_.setTickCallback([this] {
+        if (hasParent()) getParent()->invalidate();
+    });
+    progress_.setEndCallback([this](bool finished) {
+        if (finished) setVisibility(brls::Visibility::GONE);
+    });
+    setVisibility(brls::Visibility::VISIBLE);
+    progress_.start();
+}
+
+brls::View* PaperTransition::hitTest(brls::Point) {
+    // The overlay is decorative; touches must continue to reach the page underneath it.
+    return nullptr;
+}
+
+void PaperTransition::draw(NVGcontext* vg, float x, float y, float width, float height,
+                           brls::Style, brls::FrameContext*) {
+    const float progress = std::clamp(progress_.getValue(), 0.0f, 1.0f);
+    if (progress >= 1.0f || width <= 0.0f || height <= 0.0f) return;
+
+    const float topEdge = width * (1.08f - 1.42f * progress);
+    const float bottomEdge = topEdge - width * 0.09f;
+
+    nvgSave(vg);
+    nvgBeginPath(vg);
+    nvgMoveTo(vg, x, y);
+    nvgLineTo(vg, x + topEdge, y);
+    for (int i = 1; i <= 12; ++i) {
+        const float t = static_cast<float>(i) / 12.0f;
+        const float edge = topEdge + (bottomEdge - topEdge) * t + ((i % 2) ? 3.0f : -3.0f);
+        nvgLineTo(vg, x + edge, y + height * t);
+    }
+    nvgLineTo(vg, x, y + height);
+    nvgClosePath(vg);
+    nvgFillColor(vg, paper());
+    nvgFill(vg);
+
+    // A narrow red edge makes the moving sheet read as part of Compendium's identity.
+    nvgBeginPath(vg);
+    nvgMoveTo(vg, x + topEdge, y);
+    nvgLineTo(vg, x + bottomEdge, y + height);
+    nvgStrokeColor(vg, nvgRGBA(0x08, 0x09, 0x0d, 100));
+    nvgStrokeWidth(vg, 13.0f);
+    nvgStroke(vg);
+
+    nvgBeginPath(vg);
+    nvgMoveTo(vg, x + topEdge - 3.0f, y);
+    nvgLineTo(vg, x + bottomEdge - 3.0f, y + height);
+    nvgStrokeColor(vg, accent());
+    nvgStrokeWidth(vg, 4.0f);
+    nvgStroke(vg);
+    nvgRestore(vg);
+}
+
 void applyTheme() {
     auto& theme = brls::Theme::getDarkTheme();
     theme.addColor("brls/clear", bg());
