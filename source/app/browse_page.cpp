@@ -12,6 +12,18 @@ namespace app {
 using mm::gb::ModDetails;
 using mm::gb::ModFile;
 
+// Adds a lightweight scroll-position check without changing controller focus handling.
+class BrowseScrollFrame : public brls::ScrollingFrame {
+public:
+    std::function<void()> onScroll;
+
+    void draw(NVGcontext* vg, float x, float y, float width, float height,
+              brls::Style style, brls::FrameContext* ctx) override {
+        brls::ScrollingFrame::draw(vg, x, y, width, height, style, ctx);
+        if (onScroll) onScroll();
+    }
+};
+
 // ------------------------------------------------------------------ list row
 
 class ModRow : public brls::Box {
@@ -168,7 +180,9 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
     // moves the user's position (Borealis' RecyclerFrame can only reload everything).
     list_ = ui::vbox();
     list_->setPadding(6, 28, 6, 6);  // room for the highlight; keeps rows clear of the scroll bar
-    scroll_ = new brls::ScrollingFrame();
+    auto* browseScroll = new BrowseScrollFrame();
+    scroll_ = browseScroll;
+    browseScroll->onScroll = [this] { onListScrolled(); };
     scroll_->setGrow(1);
     scroll_->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);  // keep the highlighted mod mid-screen
     scroll_->setContentView(list_);
@@ -474,6 +488,16 @@ void BrowsePage::updateThumbnails(int around) {
 void BrowsePage::refreshCells() {
     const auto& installed = AppState::get().snapshot().installedKeys;
     for (auto* r : rows_) r->status->setText(installed.count(r->sourceKey) ? ui::icon::check : "");
+}
+
+void BrowsePage::onListScrolled() {
+    if (flow_->active() || loading_ || reachedEnd_ || rows_.empty()) return;
+
+    // Match the existing controller prefetch window: about 14 rows before the end.
+    constexpr float prefetchDistance = 14.0f * 74.0f;
+    const float visibleBottom = scroll_->getContentOffsetY() + scroll_->getHeight();
+    const float prefetchStart = list_->getHeight() - prefetchDistance;
+    if (visibleBottom >= prefetchStart) loadMore();
 }
 
 void BrowsePage::onRowFocused(int row) {
