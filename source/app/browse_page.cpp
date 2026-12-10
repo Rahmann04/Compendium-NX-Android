@@ -72,6 +72,10 @@ public:
     }
 
     void onLayout() override {
+        // Yoga can invoke layout while the row constructor is still creating its children.
+        // Do not access child views until both layout-dependent members are ready.
+        if (!thumb || !textBox) return;
+
         const float width = getWidth();
         if (width <= 0.0f) return;
         const float targetThumbWidth = width < 420.0f ? 72.0f : 96.0f;
@@ -86,10 +90,10 @@ public:
         }
     }
 
-    brls::Image* thumb;
-    brls::Label* name;
-    brls::Label* meta;
-    brls::Label* status;
+    brls::Image* thumb = nullptr;
+    brls::Label* name = nullptr;
+    brls::Label* meta = nullptr;
+    brls::Label* status = nullptr;
     brls::Box* textBox = nullptr;
     float textWidth = 264.0f;
     float thumbWidth = 96.0f;
