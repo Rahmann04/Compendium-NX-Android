@@ -56,17 +56,10 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     scroll->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);
     writeRuntimeLog("INFO", "HOME_PAGE", "SCROLL_FRAME_CONFIG_SUCCESS");
 
-    writeRuntimeLog("INFO", "HOME_PAGE", "SCROLL_CONTENT_ATTACH_BEGIN");
-    scroll->setContentView(content);
-    writeRuntimeLog("INFO", "HOME_PAGE", "SCROLL_CONTENT_ATTACH_SUCCESS");
-    writeRuntimeLog("INFO", "HOME_PAGE", "ROOT_SCROLL_ATTACH_BEGIN");
-    addView(scroll);
-    writeRuntimeLog("INFO", "HOME_PAGE", "ROOT_SCROLL_ATTACH_SUCCESS");
-    writeRuntimeLog("INFO", "HOME_PAGE", "SCROLL_CONTENT_CREATED");
-
     auto* eyebrow = ui::label("COMPENDIUM  /  MOD MANAGER", 13, ui::accent());
     eyebrow->setWidthPercentage(100);
     content->addView(eyebrow);
+    writeRuntimeLog("INFO", "HOME_PAGE", "EYEBROW_CREATED");
 
     auto* title = ui::label("Your mod library", 30, ui::paper());
     title->setWidthPercentage(100);
@@ -114,6 +107,7 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     stats_->addView(statCard("INSTALLED MODS", std::to_string(mods.size()), "In this game", &modsValue_));
     stats_->addView(statCard("ENABLED", std::to_string(enabled), "Currently active", &enabledValue_));
     stats_->addView(statCard("FREE STORAGE", formatSize(state.freeSpace()), "Available space", &storageValue_));
+    writeRuntimeLog("INFO", "HOME_PAGE", "STATS_CARDS_ASSEMBLED");
     content->addView(stats_);
     writeRuntimeLog("INFO", "HOME_PAGE", "STATS_CARDS_CREATED");
 
@@ -123,6 +117,7 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     section->setLineColor(ui::line());
     section->setMargins(0, 0, 10, 8);
     content->addView(section);
+    writeRuntimeLog("INFO", "HOME_PAGE", "QUICK_ACCESS_HEADER_CREATED");
 
     auto addAction = [this, content](const char* glyph, const std::string& name,
                                      const std::string& description, Page page) {
@@ -171,6 +166,16 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     librarySub_ = state.libraryChanged()->subscribe([this] { refreshStats(); });
     writeRuntimeLog("INFO", "HOME_PAGE", "LIBRARY_SUBSCRIPTION_READY");
     refreshStats();
+    writeRuntimeLog("INFO", "HOME_PAGE", "CONTENT_BUILD_COMPLETE");
+
+    // Keep the page detached while its child tree is being assembled. Attaching the
+    // scroll view earlier lets Borealis invalidate/layout a partially-built page.
+    writeRuntimeLog("INFO", "HOME_PAGE", "SCROLL_CONTENT_ATTACH_BEGIN");
+    scroll->setContentView(content);
+    writeRuntimeLog("INFO", "HOME_PAGE", "SCROLL_CONTENT_ATTACH_SUCCESS");
+    writeRuntimeLog("INFO", "HOME_PAGE", "ROOT_SCROLL_ATTACH_BEGIN");
+    addView(scroll);
+    writeRuntimeLog("INFO", "HOME_PAGE", "ROOT_SCROLL_ATTACH_SUCCESS");
     writeRuntimeLog("INFO", "HOME_PAGE", "CONSTRUCTOR_SUCCESS");
 }
 
