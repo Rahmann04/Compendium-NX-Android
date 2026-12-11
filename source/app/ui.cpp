@@ -137,6 +137,7 @@ namespace {
 int g_brandTitleFont = -1;
 int g_brandLabelFont = -1;
 int g_brandUiFont = -1;
+int g_brandBodyFont = -1;
 
 int loadBrandFont(const char* name, const char* file) {
     const std::string path = std::string("./resources/fonts/") + file;
@@ -147,7 +148,24 @@ int loadBrandFont(const char* name, const char* file) {
                                  brls::FONT_MATERIAL_ICONS, brls::FONT_KOREAN_REGULAR,
                                  brls::FONT_CHINESE_SIMPLIFIED}) {
         const int fallbackFont = brls::Application::getFont(fallback);
-        if (fallbackFont >= 0) nvgAddFallbackFontId(vg, font, fallbackFont);
+        if (fallbackFont >= 0 && fallbackFont != font)
+            nvgAddFallbackFontId(vg, font, fallbackFont);
+    }
+    return font;
+}
+
+int loadDefaultBodyFont() {
+    const std::string path = "./resources/fonts/Oswald-Regular.ttf";
+    if (!brls::Application::loadFontFromFile(brls::FONT_REGULAR, path))
+        return brls::Application::getDefaultFont();
+
+    const int font = brls::Application::getFont(brls::FONT_REGULAR);
+    auto* vg = brls::Application::getNVGContext();
+    for (const auto& fallback : {brls::FONT_SWITCH_ICONS, brls::FONT_MATERIAL_ICONS,
+                                 brls::FONT_KOREAN_REGULAR, brls::FONT_CHINESE_SIMPLIFIED}) {
+        const int fallbackFont = brls::Application::getFont(fallback);
+        if (fallbackFont >= 0 && fallbackFont != font)
+            nvgAddFallbackFontId(vg, font, fallbackFont);
     }
     return font;
 }
@@ -164,9 +182,14 @@ public:
 }  // namespace
 
 void loadBrandFonts() {
-    g_brandTitleFont = loadBrandFont("compendium-brand-title", "BarlowCondensed-900-italic.ttf");
-    g_brandLabelFont = loadBrandFont("compendium-brand-label", "BarlowCondensed-800-italic.ttf");
-    g_brandUiFont = loadBrandFont("compendium-brand-ui", "BarlowCondensed-700-normal.ttf");
+    // Oswald is bundled under SIL OFL 1.1. Use static weights because NanoVG's
+    // font stash does not expose variable-font axis selection.
+    g_brandTitleFont = loadBrandFont("compendium-oswald-bold", "Oswald-Bold.ttf");
+    g_brandLabelFont = loadBrandFont("compendium-oswald-semibold", "Oswald-SemiBold.ttf");
+    g_brandUiFont = loadBrandFont("compendium-oswald-medium", "Oswald-Medium.ttf");
+    // Replace Borealis' regular face as well, so built-in controls and dialogs use
+    // Oswald instead of silently falling back to the original system typeface.
+    g_brandBodyFont = loadDefaultBodyFont();
 }
 
 brls::Label* brandTitle(const std::string& value, float size, NVGcolor color) {
@@ -358,8 +381,7 @@ void ProgressBar::setProgress(float fraction) {
 }
 
 brls::Label* label(const std::string& text, float size, NVGcolor color, bool singleLine) {
-    auto* l = new brls::Label();
-    l->setFontSize(size);
+    auto* l = new BrandLabel(g_brandBodyFont, size, color);
     l->setTextColor(color);
     l->setSingleLine(singleLine);
     if (!singleLine) l->setIsWrapping(true);

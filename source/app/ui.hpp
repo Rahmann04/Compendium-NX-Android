@@ -28,7 +28,7 @@ inline NVGcolor thumbBg() { return nvgRGB(0x2b, 0x2d, 0x34); }
 // Apply the same palette to Borealis' built-in cells, dialogs, buttons and controls.
 void applyTheme();
 
-// Royalty-free Barlow Condensed type system used for expressive P5R-inspired headings.
+// Oswald is the app-wide default face, with heavier static weights for P5R-style hierarchy.
 void loadBrandFonts();
 brls::Label* brandTitle(const std::string& text, float size, NVGcolor color);
 brls::Label* brandLabel(const std::string& text, float size, NVGcolor color);
