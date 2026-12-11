@@ -372,6 +372,7 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     writeRuntimeLog("INFO", "HOME_PAGE", "SCROLL_CONTENT_ATTACH_SUCCESS");
     writeRuntimeLog("INFO", "HOME_PAGE", "ROOT_SCROLL_ATTACH_BEGIN");
     addView(scroll);
+    addView(new ui::MenuAtmosphere(0.03f));
     writeRuntimeLog("INFO", "HOME_PAGE", "ROOT_SCROLL_ATTACH_SUCCESS");
     writeRuntimeLog("INFO", "HOME_PAGE", "CONSTRUCTOR_SUCCESS");
 }

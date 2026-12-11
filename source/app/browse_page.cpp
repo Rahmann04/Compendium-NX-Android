@@ -36,6 +36,30 @@ public:
     void draw(NVGcontext* vg, float x, float y, float width, float height,
               brls::Style style, brls::FrameContext* ctx) override {
         brls::ScrollingFrame::draw(vg, x, y, width, height, style, ctx);
+
+        // The visible right edge is anchored to the viewport, not the scrolling
+        // content, so its angle remains fixed while rows move underneath it.
+        if (width > 0.0f && height > 0.0f) {
+            const float lean = std::min(34.0f, height * 0.05f);
+            const float topEdge = x + width - 31.0f;
+            const float bottomEdge = topEdge + lean;
+            nvgSave(vg);
+            nvgBeginPath(vg);
+            nvgMoveTo(vg, topEdge, y);
+            nvgLineTo(vg, x + width, y);
+            nvgLineTo(vg, x + width, y + height);
+            nvgLineTo(vg, bottomEdge, y + height);
+            nvgClosePath(vg);
+            nvgFillColor(vg, ui::bg());
+            nvgFill(vg);
+            nvgBeginPath(vg);
+            nvgMoveTo(vg, topEdge, y);
+            nvgLineTo(vg, bottomEdge, y + height);
+            nvgStrokeColor(vg, ui::paper());
+            nvgStrokeWidth(vg, 2.0f);
+            nvgStroke(vg);
+            nvgRestore(vg);
+        }
         if (onScroll) onScroll();
     }
 };
@@ -85,6 +109,22 @@ public:
         status->setWidth(28);
         status->setMarginLeft(8);
         addView(status);
+    }
+
+    void draw(NVGcontext* vg, float x, float y, float width, float height,
+              brls::Style style, brls::FrameContext* ctx) override {
+        brls::Box::draw(vg, x, y, width, height, style, ctx);
+        if (width <= 0.0f || height <= 0.0f) return;
+        const float lean = std::min(34.0f, height * 0.05f);
+        nvgSave(vg);
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, x + width - lean, y);
+        nvgLineTo(vg, x + width, y);
+        nvgLineTo(vg, x + width, y + height);
+        nvgClosePath(vg);
+        nvgFillColor(vg, ui::bg());
+        nvgFill(vg);
+        nvgRestore(vg);
     }
 
     void onFocusGained() override {
@@ -279,6 +319,7 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
     addView(paperSpine);
     addView(pane_);
     addView(sink_);
+    addView(new ui::MenuAtmosphere(searchMode_ ? 0.41f : 0.29f));
     writeRuntimeLog("INFO", "BROWSE_PAGE", "ROOT_ATTACH_SUCCESS");
 
     if (searchMode_) {
@@ -717,7 +758,8 @@ void BrowsePage::showPreview(int row) {
     hero->setHeight(260);
     hero->setCornerRadius(3);
     hero->setBackgroundColor(ui::thumbBg());
-    hero->setScalingType(brls::ImageScalingType::FILL);
+    // FIT preserves the complete mod thumbnail instead of cropping its edges.
+    hero->setScalingType(brls::ImageScalingType::FIT);
     hero->setClipsToBounds(true);
     heroFrame->addView(hero);
     auto alive = alive_;
@@ -835,7 +877,7 @@ void BrowsePage::showPreview(int row) {
 
         // Full description, one focusable chunk per paragraph so it can be scrolled through.
         auto paras = paragraphs(stripHtml(d.descriptionHtml, 12000));
-        if (paras.size() > 1) line("Press → to read the full description", ui::muted());
+        if (paras.size() > 1) line("Use the right direction to read the full description", ui::muted());
         for (size_t i = 0; i < paras.size(); ++i) {
             auto* chunk = ui::vbox();
             chunk->setFocusable(true);

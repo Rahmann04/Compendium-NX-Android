@@ -74,6 +74,7 @@ MyModsPage::MyModsPage() : brls::Box(brls::Axis::ROW) {
     addView(paperSpine);
     addView(pane_);
     addView(sink_);
+    addView(new ui::MenuAtmosphere(0.57f));
     setGrow(1);
     writeRuntimeLog("INFO", "MY_MODS_PAGE", "ROOT_ATTACH_SUCCESS");
     writeRuntimeLog("INFO", "MY_MODS_PAGE", "INITIAL_REBUILD_BEGIN");
@@ -222,7 +223,7 @@ void MyModsPage::rebuild() {
     int n = 1;
     for (const auto* m : mods) {
         std::string id = m->id;
-        auto* row = ui::focusRow();
+        auto* row = new ui::AngledRow();
         row->setHeight(66);
         row->setMinHeight(66);
         row->setBackgroundColor(ui::sidebarBg());
@@ -246,7 +247,13 @@ void MyModsPage::rebuild() {
         moveUp->setBackgroundColor(ui::accentDim());
         moveUp->setLineBottom(2);
         moveUp->setLineColor(ui::accent());
-        moveUp->addView(ui::brandLabel("↑", 21, ui::paper()));
+        moveUp->setMinWidth(42);
+        moveUp->setMaxWidth(42);
+        moveUp->setShrink(0);
+        auto* moveUpIcon = ui::label(ui::icon::arrowUp, 22, ui::paper());
+        moveUpIcon->setWidthPercentage(100);
+        moveUpIcon->setHorizontalAlign(brls::HorizontalAlign::CENTER);
+        moveUp->addView(moveUpIcon);
         ui::tappable(moveUp, ui::Tap::Act);
         moveUp->registerClickAction([this, id](brls::View*) {
             move(id, +1);
@@ -264,7 +271,13 @@ void MyModsPage::rebuild() {
         moveDown->setBackgroundColor(ui::accentDim());
         moveDown->setLineBottom(2);
         moveDown->setLineColor(ui::accent());
-        moveDown->addView(ui::brandLabel("↓", 21, ui::paper()));
+        moveDown->setMinWidth(42);
+        moveDown->setMaxWidth(42);
+        moveDown->setShrink(0);
+        auto* moveDownIcon = ui::label(ui::icon::arrowDown, 22, ui::paper());
+        moveDownIcon->setWidthPercentage(100);
+        moveDownIcon->setHorizontalAlign(brls::HorizontalAlign::CENTER);
+        moveDown->addView(moveDownIcon);
         ui::tappable(moveDown, ui::Tap::Act);
         moveDown->registerClickAction([this, id](brls::View*) {
             move(id, -1);
@@ -598,14 +611,15 @@ void MyModsPage::showModPage(const mm::ModRecord& m, brls::Box* content) {
             hero->setHeight(240);
             hero->setCornerRadius(6);
             hero->setBackgroundColor(ui::thumbBg());
-            hero->setScalingType(brls::ImageScalingType::FILL);
+            // Keep the full online screenshot visible without cutting off its edges.
+            hero->setScalingType(brls::ImageScalingType::FIT);
             hero->setClipsToBounds(true);
             hero->setMarginBottom(10);
             body->addView(hero);
             AppState::get().loadImage(hero, d.screenshotUrls[0], wanted);
         }
         auto paras = paragraphs(stripHtml(d.descriptionHtml, 12000));
-        if (paras.size() > 1) body->addView(ui::label("Press → to read the full description", 16, ui::muted()));
+        if (paras.size() > 1) body->addView(ui::label("Use the right direction to read the full description", 16, ui::muted()));
         for (size_t i = 0; i < paras.size(); ++i) {
             // One focusable chunk per paragraph, so it can be scrolled through.
             auto* chunk = ui::vbox();

@@ -36,6 +36,7 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
     scroll->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);
     scroll->setContentView(content);
     addView(scroll);
+    addView(new ui::MenuAtmosphere(0.73f));
     scroll_ = scroll;
 
     auto section = [content](const std::string& title) {

@@ -59,6 +59,85 @@ void BackgroundParticles::draw(NVGcontext* vg, float x, float y, float width, fl
     nvgRestore(vg);
 }
 
+MenuAtmosphere::MenuAtmosphere(float phaseOffset) : phaseOffset_(phaseOffset) {
+    setFocusable(false);
+    setHideHighlight(true);
+    setPositionType(brls::PositionType::ABSOLUTE);
+    setPositionLeft(0);
+    setPositionTop(0);
+    setWidthPercentage(100);
+    setHeightPercentage(100);
+    animate();
+}
+
+MenuAtmosphere::~MenuAtmosphere() { phase_.stop(); }
+
+brls::View* MenuAtmosphere::hitTest(brls::Point) { return nullptr; }
+
+void MenuAtmosphere::animate() {
+    if (phase_.isRunning()) phase_.stop();
+    phase_.reset(0.0f);
+    phase_.addStep(1.0f, 16000, brls::EasingFunction::quadraticInOut);
+    phase_.setTickCallback([this] { if (hasParent()) getParent()->invalidate(); });
+    phase_.setEndCallback([this](bool finished) { if (finished && hasParent()) animate(); });
+    phase_.start();
+}
+
+void MenuAtmosphere::draw(NVGcontext* vg, float x, float y, float width, float height,
+                          brls::Style, brls::FrameContext*) {
+    if (width <= 0.0f || height <= 0.0f) return;
+    const float phase = std::fmod(phase_.getValue() + phaseOffset_, 1.0f);
+    nvgSave(vg);
+
+    // Two faint paper-cut lines drift from above the page to below it.
+    for (int i = 0; i < 2; ++i) {
+        const float progress = std::fmod(phase + i * 0.53f, 1.0f);
+        const float py = y + (progress * 1.28f - 0.14f) * height;
+        const float px = x + width * (i == 0 ? 0.16f : 0.79f);
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, px - 18.0f, py);
+        nvgLineTo(vg, px + 18.0f, py + 26.0f);
+        nvgStrokeColor(vg, nvgRGBA(255, 255, 255, 28));
+        nvgStrokeWidth(vg, 1.2f);
+        nvgStroke(vg);
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, px - 12.0f, py + 4.0f);
+        nvgLineTo(vg, px + 12.0f, py + 22.0f);
+        nvgStrokeColor(vg, nvgRGBA(230, 0, 18, 34));
+        nvgStrokeWidth(vg, 2.0f);
+        nvgStroke(vg);
+    }
+
+    // A small set of drifting specks and corner cuts adds motion without visual noise.
+    static constexpr float specks[][3] = {
+        {0.08f,0.22f,2.0f},{0.27f,0.68f,1.5f},{0.43f,0.16f,1.8f},
+        {0.61f,0.82f,2.0f},{0.76f,0.35f,1.5f},{0.91f,0.61f,1.8f}
+    };
+    for (size_t i = 0; i < sizeof(specks) / sizeof(specks[0]); ++i) {
+        const float drift = std::fmod(phase * 0.035f + specks[i][1] + phaseOffset_, 1.0f);
+        const float pulse = 0.5f + 0.5f * std::sin((phase * 6.2831853f) + float(i) * 1.7f);
+        const float sx = x + specks[i][0] * width;
+        const float sy = y + drift * height;
+        const auto alpha = static_cast<unsigned char>(12.0f + pulse * 18.0f);
+        nvgBeginPath(vg);
+        nvgCircle(vg, sx, sy, specks[i][2]);
+        nvgFillColor(vg, nvgRGBA(255, 255, 255, alpha));
+        nvgFill(vg);
+    }
+
+    // Small red paper-corner marks breathe very subtly at opposite corners.
+    const float breathe = 0.45f + 0.55f * std::sin(phase * 6.2831853f);
+    const auto markAlpha = static_cast<unsigned char>(10.0f + breathe * 12.0f);
+    nvgBeginPath(vg);
+    nvgMoveTo(vg, x + 18.0f, y + height - 30.0f);
+    nvgLineTo(vg, x + 38.0f, y + height - 30.0f);
+    nvgLineTo(vg, x + 18.0f, y + height - 10.0f);
+    nvgClosePath(vg);
+    nvgFillColor(vg, nvgRGBA(230, 0, 18, markAlpha));
+    nvgFill(vg);
+    nvgRestore(vg);
+}
+
 PaperTransition::PaperTransition() {
     setFocusable(false);
     setHideHighlight(true);
@@ -211,6 +290,33 @@ brls::Label* brandUi(const std::string& value, float size, NVGcolor color) {
 }
 
 
+AngledRow::AngledRow() : brls::Box(brls::Axis::ROW) {
+    setFocusable(true);
+    setBackgroundColor(rowBg());
+    setCornerRadius(3);
+    setHighlightCornerRadius(4);
+    setLineLeft(3);
+    setLineColor(line());
+    setPadding(10, 14, 10, 14);
+    setMarginBottom(8);
+}
+
+void AngledRow::draw(NVGcontext* vg, float x, float y, float width, float height,
+                     brls::Style style, brls::FrameContext* ctx) {
+    brls::Box::draw(vg, x, y, width, height, style, ctx);
+    if (width <= 0.0f || height <= 0.0f) return;
+    const float lean = std::min(34.0f, height * 0.05f);
+    nvgSave(vg);
+    nvgBeginPath(vg);
+    nvgMoveTo(vg, x + width - lean, y);
+    nvgLineTo(vg, x + width, y);
+    nvgLineTo(vg, x + width, y + height);
+    nvgClosePath(vg);
+    nvgFillColor(vg, bg());
+    nvgFill(vg);
+    nvgRestore(vg);
+}
+
 PaperSeam::PaperSeam() : brls::Box(brls::Axis::COLUMN) {
     setFocusable(false);
     setHideHighlight(true);
@@ -225,22 +331,22 @@ void PaperSeam::draw(NVGcontext* vg, float x, float y, float width, float height
     nvgSave(vg);
     nvgBeginPath(vg);
     if (height >= width) {
-        // Lean the torn-paper spine gently right toward the bottom. Neighboring panes
-        // and mod rows remain axis-aligned; only this divider's painted shape is angled.
-        constexpr int segments = 20;
-        const float lean = std::min(18.0f, height * 0.025f);
-        nvgMoveTo(vg, x + 4, y);
+        // Use a stronger diagonal so the torn-paper split is clearly visible.
+        // The Browse viewport paints a matching edge anchored to its own frame.
+        constexpr int segments = 24;
+        const float lean = std::min(34.0f, height * 0.05f);
+        nvgMoveTo(vg, x + 2, y);
         for (int i = 1; i <= segments; ++i) {
             const float t = static_cast<float>(i) / segments;
             const float py = y + height * t;
-            const float jitter = (i % 3) == 0 ? 2.0f : static_cast<float>(i % 2);
-            nvgLineTo(vg, x + 4 + lean * t + jitter, py);
+            const float jitter = (i % 3) == 0 ? 2.5f : static_cast<float>(i % 2);
+            nvgLineTo(vg, x + 2 + lean * t + jitter, py);
         }
         for (int i = segments; i >= 0; --i) {
             const float t = static_cast<float>(i) / segments;
             const float py = y + height * t;
-            const float jitter = (i % 3) == 0 ? 2.0f : static_cast<float>(i % 2);
-            nvgLineTo(vg, x + 18 + lean * t - jitter, py);
+            const float jitter = (i % 3) == 0 ? 2.5f : static_cast<float>(i % 2);
+            nvgLineTo(vg, x + 19 + lean * t - jitter, py);
         }
     } else {
         nvgMoveTo(vg, x, y + 3);

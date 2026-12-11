@@ -154,6 +154,7 @@ AddModsPage::AddModsPage() : brls::Box(brls::Axis::ROW) {
     addView(left_);
     addView(pane_);
     addView(sink_);
+    addView(new ui::MenuAtmosphere(0.19f));
     setGrow(1);
     writeRuntimeLog("INFO", "ADD_MODS_PAGE", "ROOT_ATTACH_SUCCESS");
     writeRuntimeLog("INFO", "ADD_MODS_PAGE", "INITIAL_REBUILD_BEGIN");

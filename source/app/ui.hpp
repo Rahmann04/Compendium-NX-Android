@@ -34,6 +34,14 @@ brls::Label* brandTitle(const std::string& text, float size, NVGcolor color);
 brls::Label* brandLabel(const std::string& text, float size, NVGcolor color);
 brls::Label* brandUi(const std::string& text, float size, NVGcolor color);
 
+// Mod cards use the same diagonal angle as the torn-paper divider.
+class AngledRow final : public brls::Box {
+public:
+    AngledRow();
+    void draw(NVGcontext* vg, float x, float y, float width, float height,
+              brls::Style style, brls::FrameContext* ctx) override;
+};
+
 // Torn-paper divider between the list and detail panes.
 class PaperSeam final : public brls::Box {
 public:
@@ -42,7 +50,21 @@ public:
               brls::Style style, brls::FrameContext* ctx) override;
 };
 
- // Short paper-sheet wipe used only as a visual page transition. It never owns focus.
+ // Lightweight looping decoration shared by every page. It never receives focus or touch.
+class MenuAtmosphere final : public brls::View {
+public:
+    explicit MenuAtmosphere(float phaseOffset = 0.0f);
+    ~MenuAtmosphere() override;
+    brls::View* hitTest(brls::Point point) override;
+    void draw(NVGcontext* vg, float x, float y, float width, float height,
+              brls::Style style, brls::FrameContext* ctx) override;
+private:
+    brls::Animatable phase_{0.0f};
+    float phaseOffset_ = 0.0f;
+    void animate();
+};
+
+// Short paper-sheet wipe used only as a visual page transition. It never owns focus.
 class BackgroundParticles : public brls::View {
 public:
     BackgroundParticles();
@@ -90,6 +112,8 @@ inline constexpr const char* folder = "\uE2C7";    // folder
 inline constexpr const char* add = "\uE2C4";       // file_download
 inline constexpr const char* remove = "\uE872";  // delete
 inline constexpr const char* info = "\uE88E";      // info
+inline constexpr const char* arrowUp = "\\uE316";   // keyboard_arrow_up
+inline constexpr const char* arrowDown = "\\uE313"; // keyboard_arrow_down
 }  // namespace icon
 
 // Borealis keeps pointing at the focused view after it's deleted, and crashes drawing its
