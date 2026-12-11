@@ -63,6 +63,69 @@ jobs:
           print("Android APK version synchronized: versionName=1.0.2, versionCode=2.")
           PY
 
+      # Never fall back to the runner's temporary debug key. All APKs must use
+      # the same private keystore supplied through GitHub Actions Secrets.
+      - name: Configure persistent Android signing
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          for secret_name in \
+            ANDROID_KEYSTORE_BASE64 \
+            ANDROID_KEYSTORE_PASSWORD \
+            ANDROID_KEY_ALIAS \
+            ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!secret_name:-}" ]]; then
+              echo "::error::Missing required GitHub Actions secret: ${secret_name}"
+              exit 1
+            fi
+          done
+
+          KEYSTORE_PATH="$RUNNER_TEMP/compendium-android-signing.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+
+          python3 - <<'PY'
+          from pathlib import Path
+
+          gradle = Path("library/borealis/android-project/app/build.gradle")
+          text = gradle.read_text()
+          marker = "// COMPENDIUM_CI_SIGNING_CONFIG"
+          if marker in text:
+              raise SystemExit("Persistent Android signing config was already injected.")
+
+          text += """
+
+          // COMPENDIUM_CI_SIGNING_CONFIG
+          // Injected by the Compendium-NX Android CI workflow. The private
+          // keystore and passwords are provided only through Actions Secrets.
+          android {
+              signingConfigs {
+                  compendiumCi {
+                      storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  debug {
+                      signingConfig signingConfigs.compendiumCi
+                  }
+              }
+          }
+          """
+          gradle.write_text(text)
+          print("Persistent signing config injected for the Android debug APK.")
+          PY
+
       - name: Install host build tools
         run: |
           sudo apt-get update
