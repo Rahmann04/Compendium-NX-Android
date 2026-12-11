@@ -4,6 +4,8 @@
 
 #include <algorithm>
 
+#include <string>
+
 namespace app::ui {
 
 PaperTransition::PaperTransition() {
@@ -78,6 +80,62 @@ void PaperTransition::draw(NVGcontext* vg, float x, float y, float width, float 
     nvgStroke(vg);
     nvgRestore(vg);
 }
+
+
+namespace {
+int g_brandTitleFont = -1;
+int g_brandLabelFont = -1;
+int g_brandUiFont = -1;
+
+int loadBrandFont(const char* name, const char* file) {
+    const std::string path = std::string("./resources/fonts/") + file;
+    if (!brls::Application::loadFontFromFile(name, path)) return -1;
+    const int font = brls::Application::getFont(name);
+    auto* vg = brls::Application::getNVGContext();
+    for (const auto& fallback : {brls::FONT_REGULAR, brls::FONT_SWITCH_ICONS,
+                                 brls::FONT_MATERIAL_ICONS, brls::FONT_KOREAN_REGULAR,
+                                 brls::FONT_CHINESE_SIMPLIFIED}) {
+        const int fallbackFont = brls::Application::getFont(fallback);
+        if (fallbackFont >= 0) nvgAddFallbackFontId(vg, font, fallbackFont);
+    }
+    return font;
+}
+
+class BrandLabel final : public brls::Label {
+public:
+    BrandLabel(int font, float size, NVGcolor color) {
+        this->font = font >= 0 ? font : brls::Application::getDefaultFont();
+        setFontSize(size);
+        setTextColor(color);
+        setSingleLine(true);
+    }
+};
+}  // namespace
+
+void loadBrandFonts() {
+    g_brandTitleFont = loadBrandFont("compendium-brand-title", "BarlowCondensed-900-italic.ttf");
+    g_brandLabelFont = loadBrandFont("compendium-brand-label", "BarlowCondensed-800-italic.ttf");
+    g_brandUiFont = loadBrandFont("compendium-brand-ui", "BarlowCondensed-700-normal.ttf");
+}
+
+brls::Label* brandTitle(const std::string& value, float size, NVGcolor color) {
+    auto* label = new BrandLabel(g_brandTitleFont, size, color);
+    label->setText(value);
+    return label;
+}
+
+brls::Label* brandLabel(const std::string& value, float size, NVGcolor color) {
+    auto* label = new BrandLabel(g_brandLabelFont, size, color);
+    label->setText(value);
+    return label;
+}
+
+brls::Label* brandUi(const std::string& value, float size, NVGcolor color) {
+    auto* label = new BrandLabel(g_brandUiFont, size, color);
+    label->setText(value);
+    return label;
+}
+
 
 void applyTheme() {
     auto& theme = brls::Theme::getDarkTheme();

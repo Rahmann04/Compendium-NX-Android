@@ -21,6 +21,8 @@ public:
     void setActive(Page page);
     void refresh();
     brls::View* itemFor(Page page);
+    void draw(NVGcontext* vg, float x, float y, float width, float height,
+              brls::Style style, brls::FrameContext* ctx) override;
 
 private:
     struct Item {

@@ -138,6 +138,10 @@ int main(int argc, char* argv[]) {
         brls::Application::createWindow(APP_TITLE);
         app::writeRuntimeLog("INFO", "WINDOW", "WINDOW_CREATED");
 
+        app::writeRuntimeLog("INFO", "BRAND_FONTS", "BRAND_FONT_LOAD_BEGIN");
+        app::ui::loadBrandFonts();
+        app::writeRuntimeLog("INFO", "BRAND_FONTS", "BRAND_FONT_LOAD_COMPLETE");
+
         app::writeRuntimeLog("INFO", "THEME", "THEME_SETUP_BEGIN");
         brls::Application::getPlatform()->setThemeVariant(
             brls::ThemeVariant::DARK);

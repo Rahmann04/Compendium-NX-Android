@@ -1,7 +1,11 @@
 #include "main_activity.hpp"
 
 #include <algorithm>
+#include <set>
 #include <string>
+#include <vector>
+
+#include <borealis/views/hint.hpp>
 
 #include "app_state.hpp"
 #include "add_mods_page.hpp"
@@ -15,6 +19,167 @@
 #include "runtime_log.hpp"
 
 namespace app {
+
+
+namespace {
+int hintOrder(int button) {
+    switch (button) {
+        case brls::BUTTON_START: return 0;
+        case brls::BUTTON_BACK: return 1;
+        case brls::BUTTON_LB: return 2;
+        case brls::BUTTON_RB: return 3;
+        case brls::BUTTON_LT: return 4;
+        case brls::BUTTON_RT: return 5;
+        case brls::BUTTON_Y: return 6;
+        case brls::BUTTON_X: return 7;
+        case brls::BUTTON_B: return 8;
+        case brls::BUTTON_A: return 9;
+        default: return 10;
+    }
+}
+
+class HintDock final : public brls::Box {
+public:
+    HintDock() : brls::Box(brls::Axis::ROW) {
+        setWidthPercentage(100);
+        setHeight(54);
+        setFocusable(false);
+        setBackgroundColor(nvgRGBA(0, 0, 0, 0));
+        addGestureRecognizer(new brls::TapGestureRecognizer(
+            [this](brls::TapGestureStatus status, brls::Sound* sound) {
+                if (status.state != brls::GestureState::END) return;
+                const float px = status.position.x - getX();
+                for (const auto& spot : spots_) {
+                    if (px < spot.x0 || px > spot.x1 || !spot.action->isAvailable()) continue;
+                    if (spot.action->getActionListener()(spot.owner))
+                        *sound = spot.action->getSound();
+                    return;
+                }
+            }));
+    }
+
+    void draw(NVGcontext* vg, float x, float y, float width, float height,
+              brls::Style style, brls::FrameContext* ctx) override {
+        struct Hint {
+            std::shared_ptr<brls::Action> action;
+            brls::View* owner;
+            std::string glyph;
+            float glyphWidth = 0.0f;
+            float labelWidth = 0.0f;
+        };
+        std::vector<Hint> hints;
+        std::set<int> seen;
+        for (auto* view = brls::Application::getCurrentFocus(); view; view = view->getParent()) {
+            for (const auto& action : view->getActions()) {
+                if (action->getType() != brls::ACTION_GAMEPAD || action->isHidden() ||
+                    action->getHintText().empty() || !seen.insert(action->getButton()).second)
+                    continue;
+                hints.push_back({action, view,
+                    brls::Hint::getKeyIcon(static_cast<brls::ControllerButton>(action->getButton()))});
+            }
+        }
+        std::stable_sort(hints.begin(), hints.end(), [](const Hint& a, const Hint& b) {
+            return hintOrder(a.action->getButton()) < hintOrder(b.action->getButton());
+        });
+        spots_.clear();
+        if (hints.empty()) {
+            brls::Box::draw(vg, x, y, width, height, style, ctx);
+            return;
+        }
+
+        int labelFont = brls::Application::getFont("compendium-brand-label");
+        if (labelFont < 0) labelFont = brls::Application::getDefaultFont();
+        int iconFont = brls::Application::getFont(brls::FONT_SWITCH_ICONS);
+        if (iconFont < 0) iconFont = brls::Application::getDefaultFont();
+
+        constexpr float labelSize = 18.0f;
+        constexpr float glyphSize = 21.0f;
+        float total = 0.0f;
+        for (auto& hint : hints) {
+            nvgFontFaceId(vg, labelFont);
+            nvgFontSize(vg, labelSize);
+            hint.labelWidth = nvgTextBounds(vg, 0, 0, hint.action->getHintText().c_str(), nullptr, nullptr);
+            nvgFontFaceId(vg, iconFont);
+            nvgFontSize(vg, glyphSize);
+            hint.glyphWidth = nvgTextBounds(vg, 0, 0, hint.glyph.c_str(), nullptr, nullptr);
+            total += hint.glyphWidth + 7.0f + hint.labelWidth;
+        }
+        constexpr float itemGap = 19.0f;
+        total += itemGap * (hints.size() - 1);
+        const float maxPanelWidth = std::max(120.0f, width - 32.0f);
+        const float scale = std::min(1.0f, maxPanelWidth / (total + 42.0f));
+        const float panelWidth = std::min(maxPanelWidth, total * scale + 42.0f);
+        const float panelHeight = 38.0f;
+        const float left = x + (width - panelWidth) * 0.5f;
+        const float top = y + (height - panelHeight) * 0.5f;
+
+        nvgSave(vg);
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, left + 12.0f, top + 3.0f);
+        nvgLineTo(vg, left + panelWidth, top + 3.0f);
+        nvgLineTo(vg, left + panelWidth - 12.0f, top + panelHeight);
+        nvgLineTo(vg, left, top + panelHeight);
+        nvgClosePath(vg);
+        nvgFillColor(vg, ui::accent());
+        nvgFill(vg);
+
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, left + 8.0f, top);
+        nvgLineTo(vg, left + panelWidth, top);
+        nvgLineTo(vg, left + panelWidth - 10.0f, top + panelHeight - 5.0f);
+        nvgLineTo(vg, left, top + panelHeight - 5.0f);
+        nvgClosePath(vg);
+        nvgFillColor(vg, ui::sidebarBg());
+        nvgFill(vg);
+
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, left + 10.0f, top + 1.0f);
+        nvgLineTo(vg, left + panelWidth - 2.0f, top + 1.0f);
+        nvgStrokeColor(vg, nvgRGBA(0xf0, 0xeb, 0xdf, 100));
+        nvgStrokeWidth(vg, 1.0f);
+        nvgStroke(vg);
+
+        float at = left + (panelWidth - total * scale) * 0.5f;
+        const float baseline = top + 25.0f;
+        for (const auto& hint : hints) {
+            const bool available = hint.action->isAvailable();
+            const float alpha = available ? 1.0f : 0.38f;
+            const float gw = hint.glyphWidth * scale;
+            const float lw = hint.labelWidth * scale;
+            const float gs = glyphSize * scale;
+            const float ls = labelSize * scale;
+            const float spotStart = at - left - 5.0f;
+
+            nvgFontFaceId(vg, iconFont);
+            nvgFontSize(vg, gs);
+            nvgFillColor(vg, hint.action->getButton() == brls::BUTTON_A
+                                  ? nvgRGBA(0xe5, 0x35, 0x3b, static_cast<unsigned char>(255 * alpha))
+                                  : nvgRGBA(0xf0, 0xeb, 0xdf, static_cast<unsigned char>(255 * alpha)));
+            nvgText(vg, at, baseline, hint.glyph.c_str(), nullptr);
+            at += gw + 7.0f * scale;
+
+            nvgFontFaceId(vg, labelFont);
+            nvgFontSize(vg, ls);
+            nvgFillColor(vg, nvgRGBA(0xf0, 0xeb, 0xdf, static_cast<unsigned char>(255 * alpha)));
+            nvgText(vg, at, baseline, hint.action->getHintText().c_str(), nullptr);
+            at += lw;
+            spots_.push_back({spotStart, at - left + 5.0f, hint.action, hint.owner});
+            at += itemGap * scale;
+        }
+        nvgRestore(vg);
+        brls::Box::draw(vg, x, y, width, height, style, ctx);
+    }
+
+private:
+    struct Spot {
+        float x0, x1;
+        std::shared_ptr<brls::Action> action;
+        brls::View* owner;
+    };
+    std::vector<Spot> spots_;
+};
+}  // namespace
+
 
 MainActivity::~MainActivity() {
     brls::Application::getGlobalFocusChangeEvent()->unsubscribe(focusSub_);
@@ -58,6 +223,11 @@ brls::View* MainActivity::createContentView() {
     writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "FOCUS_SINK_CREATE_SUCCESS");
     root->addView(sink_);
     writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "FOCUS_SINK_ATTACHED");
+
+    writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "HINT_DOCK_CREATE_BEGIN");
+    auto* hintDock = new HintDock();
+    root->addView(hintDock);
+    writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "HINT_DOCK_ATTACHED");
     writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "TRANSITION_CREATE_BEGIN");
     transition_ = new ui::PaperTransition();
     writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "TRANSITION_CREATE_SUCCESS");
@@ -75,6 +245,7 @@ brls::View* MainActivity::createContentView() {
     auto* frame = new brls::AppletFrame(root);
     writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "APPLET_FRAME_CONSTRUCTOR_SUCCESS");
     frame->setHeaderVisibility(brls::Visibility::GONE);
+    frame->setFooterVisibility(brls::Visibility::GONE);
     writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "APPLET_FRAME_CREATE_SUCCESS");
 
     gameSub_ = AppState::get().gameChanged()->subscribe([this] {

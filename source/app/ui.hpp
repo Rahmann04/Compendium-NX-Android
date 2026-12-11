@@ -28,6 +28,12 @@ inline NVGcolor thumbBg() { return nvgRGB(0x2b, 0x2d, 0x34); }
 // Apply the same palette to Borealis' built-in cells, dialogs, buttons and controls.
 void applyTheme();
 
+// Royalty-free Barlow Condensed type system used for expressive P5R-inspired headings.
+void loadBrandFonts();
+brls::Label* brandTitle(const std::string& text, float size, NVGcolor color);
+brls::Label* brandLabel(const std::string& text, float size, NVGcolor color);
+brls::Label* brandUi(const std::string& text, float size, NVGcolor color);
+
  // Short paper-sheet wipe used only as a visual page transition. It never owns focus.
 class PaperTransition : public brls::View {
 public:

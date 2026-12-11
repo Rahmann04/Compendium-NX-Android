@@ -71,6 +71,122 @@ brls::Box* statCard(const std::string& label, const std::string& value, const st
     return card;
 }
 
+
+class BrandMasthead final : public brls::Box {
+public:
+    BrandMasthead() : brls::Box(brls::Axis::COLUMN) {
+        setHeight(112);
+        setPadding(12, 16, 10, 18);
+        setMarginBottom(16);
+        setBackgroundColor(nvgRGBA(0, 0, 0, 0));
+    }
+
+    void draw(NVGcontext* vg, float x, float y, float width, float height,
+              brls::Style style, brls::FrameContext* ctx) override {
+        nvgSave(vg);
+        nvgBeginPath(vg);
+        nvgRect(vg, x, y, width, height);
+        nvgFillColor(vg, ui::sidebarBg());
+        nvgFill(vg);
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, x + width * 0.68f, y);
+        nvgLineTo(vg, x + width, y);
+        nvgLineTo(vg, x + width, y + height);
+        nvgLineTo(vg, x + width * 0.82f, y + height);
+        nvgClosePath(vg);
+        nvgFillColor(vg, ui::accent());
+        nvgFill(vg);
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, x + width * 0.75f, y);
+        nvgLineTo(vg, x + width * 0.82f, y);
+        nvgLineTo(vg, x + width * 0.64f, y + height);
+        nvgLineTo(vg, x + width * 0.57f, y + height);
+        nvgClosePath(vg);
+        nvgFillColor(vg, ui::paper());
+        nvgFill(vg);
+        nvgBeginPath(vg);
+        for (float py = y + 9; py < y + height - 6; py += 11)
+            for (float px = x + width * 0.84f; px < x + width - 5; px += 11)
+                nvgCircle(vg, px, py, 1.35f);
+        nvgFillColor(vg, nvgRGBA(255, 255, 255, 92));
+        nvgFill(vg);
+        nvgRestore(vg);
+        brls::Box::draw(vg, x, y, width, height, style, ctx);
+    }
+};
+
+class BrandHeroPanel final : public brls::Box {
+public:
+    BrandHeroPanel() : brls::Box(brls::Axis::COLUMN) {
+        setPadding(24, 24, 24, 28);
+        setMarginBottom(18);
+        setBackgroundColor(nvgRGBA(0, 0, 0, 0));
+    }
+
+    void draw(NVGcontext* vg, float x, float y, float width, float height,
+              brls::Style style, brls::FrameContext* ctx) override {
+        nvgSave(vg);
+        nvgBeginPath(vg);
+        nvgRect(vg, x, y, width, height);
+        nvgFillColor(vg, ui::panelBg());
+        nvgFill(vg);
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, x, y);
+        nvgLineTo(vg, x + 12, y);
+        nvgLineTo(vg, x + 12, y + height);
+        nvgLineTo(vg, x, y + height);
+        nvgClosePath(vg);
+        nvgFillColor(vg, ui::accent());
+        nvgFill(vg);
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, x + width - 84, y);
+        nvgLineTo(vg, x + width - 48, y);
+        nvgLineTo(vg, x + width - 96, y + height);
+        nvgLineTo(vg, x + width - 132, y + height);
+        nvgClosePath(vg);
+        nvgFillColor(vg, ui::accentDim());
+        nvgFill(vg);
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, x + width - 48, y);
+        nvgLineTo(vg, x + width - 42, y);
+        nvgLineTo(vg, x + width - 90, y + height);
+        nvgLineTo(vg, x + width - 96, y + height);
+        nvgClosePath(vg);
+        nvgFillColor(vg, ui::accent());
+        nvgFill(vg);
+        nvgRestore(vg);
+        brls::Box::draw(vg, x, y, width, height, style, ctx);
+    }
+};
+
+class BrandActionRow final : public brls::Box {
+public:
+    BrandActionRow() : brls::Box(brls::Axis::ROW) {}
+
+    void draw(NVGcontext* vg, float x, float y, float width, float height,
+              brls::Style style, brls::FrameContext* ctx) override {
+        nvgSave(vg);
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, x + 9, y);
+        nvgLineTo(vg, x + width, y);
+        nvgLineTo(vg, x + width - 9, y + height);
+        nvgLineTo(vg, x, y + height);
+        nvgClosePath(vg);
+        nvgFillColor(vg, ui::rowBg());
+        nvgFill(vg);
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, x, y);
+        nvgLineTo(vg, x + 5, y);
+        nvgLineTo(vg, x + 5, y + height);
+        nvgLineTo(vg, x, y + height);
+        nvgClosePath(vg);
+        nvgFillColor(vg, ui::accent());
+        nvgFill(vg);
+        nvgRestore(vg);
+        brls::Box::draw(vg, x, y, width, height, style, ctx);
+    }
+};
+
 }  // namespace
 
 HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
@@ -92,18 +208,16 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     scroll->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);
     writeRuntimeLog("INFO", "HOME_PAGE", "SCROLL_FRAME_CONFIG_SUCCESS");
 
-    auto* eyebrow = ui::label("COMPENDIUM  /  PHANTOM MOD ARCHIVE", 13, ui::accent());
+    auto* masthead = new BrandMasthead();
+    auto* eyebrow = ui::brandLabel("COMPENDIUM  /  PHANTOM MOD ARCHIVE", 17, ui::paper());
     eyebrow->setWidthPercentage(100);
-    content->addView(eyebrow);
-    writeRuntimeLog("INFO", "HOME_PAGE", "EYEBROW_CREATED");
-
-    auto* title = ui::label("YOUR MOD LIBRARY", 34, ui::paper());
+    masthead->addView(eyebrow);
+    auto* title = ui::brandTitle("YOUR MOD LIBRARY", 42, ui::paper());
     title->setWidthPercentage(100);
-    title->setMarginTop(5);
-    title->setLineBottom(4);
-    title->setLineColor(ui::accent());
-    title->setMargins(5, 0, 18, 0);
-    content->addView(title);
+    title->setMarginTop(1);
+    masthead->addView(title);
+    content->addView(masthead);
+    writeRuntimeLog("INFO", "HOME_PAGE", "P5R_MASTHEAD_CREATED");
     writeRuntimeLog("INFO", "HOME_PAGE", "HEADER_CREATED");
 
     writeRuntimeLog("INFO", "HOME_PAGE", "APP_STATE_READ_BEGIN");
@@ -122,18 +236,12 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     writeRuntimeLog("INFO", "HOME_PAGE", "APP_STATE_METADATA_READ");
 
     writeRuntimeLog("INFO", "HOME_PAGE", "HERO_CARD_CREATE_BEGIN");
-    auto* hero = ui::vbox();
-    hero->setPadding(24, 24, 24, 24);
-    hero->setBackgroundColor(ui::panelBg());
-    hero->setLineLeft(7);
-    hero->setLineTop(2);
-    hero->setLineColor(ui::accent());
-    hero->setMarginBottom(18);
+    auto* hero = new BrandHeroPanel();
 
     writeRuntimeLog("INFO", "HOME_PAGE", "HERO_CARD_STYLE_READY");
-    auto* gameLabel = ui::label("NOW PLAYING  /  CURRENT GAME", 12, ui::accent());
+    auto* gameLabel = ui::brandLabel("NOW PLAYING  /  CURRENT GAME", 16, ui::accent());
     hero->addView(gameLabel);
-    auto* gameName = ui::label(std::string(info.displayName), 29, ui::paper());
+    auto* gameName = ui::brandTitle(std::string(info.displayName), 36, ui::paper());
     gameName->setWidthPercentage(100);
     gameName->setMarginTop(5);
     hero->addView(gameName);
@@ -157,7 +265,7 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     writeRuntimeLog("INFO", "HOME_PAGE", "STATS_CARDS_CREATED");
 
     writeRuntimeLog("INFO", "HOME_PAGE", "QUICK_ACCESS_SECTION_BEGIN");
-    auto* section = ui::label("QUICK ACCESS  //  OPERATIONS", 14, ui::accent());
+    auto* section = ui::brandLabel("QUICK ACCESS  //  OPERATIONS", 19, ui::accent());
     section->setWidthPercentage(100);
     section->setLineBottom(1);
     section->setLineColor(ui::line());
@@ -169,23 +277,19 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     auto addAction = [this, content](const char* glyph, const std::string& name,
                                      const std::string& description, std::function<void()> action) {
         writeRuntimeLog("INFO", "HOME_PAGE", "QUICK_ACCESS_ROW_CREATE_BEGIN");
-        auto* row = ui::hbox();
+        auto* row = new BrandActionRow();
         row->setFocusable(true);
         row->setHeight(68);
         row->setPadding(10, 16, 10, 16);
         row->setMarginBottom(8);
-        row->setBackgroundColor(ui::rowBg());
-        row->setLineLeft(3);
-        row->setLineColor(ui::line());
+        row->setBackgroundColor(nvgRGBA(0, 0, 0, 0));
         row->setCornerRadius(0);
-        row->setLineTop(1);
-        row->setLineColor(ui::line());
         auto* icon = ui::label(glyph, 27, ui::accent());
         icon->setWidth(38);
         auto* text = ui::vbox();
         text->setGrow(1);
         text->setShrink(1);
-        auto* heading = ui::label(name, 17, ui::paper());
+        auto* heading = ui::brandLabel(name, 21, ui::paper());
         heading->setWidthPercentage(100);
         auto* sub = ui::label(description, 13, ui::muted());
         sub->setWidthPercentage(100);
