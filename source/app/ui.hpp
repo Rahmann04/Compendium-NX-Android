@@ -9,15 +9,15 @@ namespace app::ui {
 
 // P5R palette: signal red is the primary brand color, black carries the surfaces,
 // and clean white is reserved for high-contrast text and accents.
-inline NVGcolor bg() { return nvgRGB(0xb8, 0x00, 0x18); }
+inline NVGcolor bg() { return nvgRGB(0x11, 0x11, 0x11); }
 inline NVGcolor sidebarBg() { return nvgRGB(0x08, 0x08, 0x08); }
-inline NVGcolor panelBg() { return nvgRGB(0x12, 0x12, 0x12); }
+inline NVGcolor panelBg() { return nvgRGB(0x17, 0x17, 0x17); }
 inline NVGcolor rowBg() { return nvgRGB(0x20, 0x20, 0x20); }
 inline NVGcolor line() { return nvgRGB(0x3a, 0x3a, 0x3a); }
 inline NVGcolor text() { return nvgRGB(0xff, 0xff, 0xff); }
 inline NVGcolor muted() { return nvgRGB(0xb8, 0xb8, 0xb8); }
-inline NVGcolor accent() { return nvgRGB(0xf0, 0x12, 0x28); }
-inline NVGcolor accentDim() { return nvgRGB(0x70, 0x00, 0x12); }
+inline NVGcolor accent() { return nvgRGB(0xe6, 0x00, 0x12); }
+inline NVGcolor accentDim() { return nvgRGB(0x4a, 0x00, 0x08); }
 inline NVGcolor paper() { return nvgRGB(0xff, 0xff, 0xff); }
 inline NVGcolor paperInk() { return nvgRGB(0x11, 0x11, 0x11); }
 inline NVGcolor ok() { return nvgRGB(0x69, 0xc7, 0xa5); }
@@ -88,6 +88,7 @@ inline constexpr const char* radioOff = "\uE836";  // radio_button_unchecked
 inline constexpr const char* image = "\uE3F4";     // image
 inline constexpr const char* folder = "\uE2C7";    // folder
 inline constexpr const char* add = "\uE2C4";       // file_download
+inline constexpr const char* remove = "\uE872";  // delete
 inline constexpr const char* info = "\uE88E";      // info
 }  // namespace icon
 

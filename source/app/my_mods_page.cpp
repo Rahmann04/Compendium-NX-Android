@@ -290,6 +290,24 @@ void MyModsPage::rebuild() {
         });
         row->addView(pill);
 
+        auto* deleteButton = ui::focusRow();
+        deleteButton->setJustifyContent(brls::JustifyContent::CENTER);
+        deleteButton->setWidth(42);
+        deleteButton->setHeight(36);
+        deleteButton->setCornerRadius(6);
+        deleteButton->setMarginLeft(6);
+        deleteButton->setBackgroundColor(ui::accentDim());
+        deleteButton->setLineBottom(2);
+        deleteButton->setLineColor(ui::accent());
+        deleteButton->addView(ui::label(ui::icon::remove, 21, ui::paper()));
+        ui::tappable(deleteButton, ui::Tap::Act);
+        deleteButton->registerClickAction([this, id](brls::View*) {
+            remove(id);
+            return true;
+        });
+        deleteButton->updateActionHint(brls::BUTTON_A, "Remove mod");
+        row->addView(deleteButton);
+
         row->getFocusEvent()->subscribe([this, id, row](brls::View*) {
             focusedId_ = id;
             focusedRow_ = row;

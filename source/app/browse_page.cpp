@@ -776,22 +776,6 @@ void BrowsePage::showPreview(int row) {
     });
     actions->addView(installAction);
 
-    auto* backAction = ui::focusRow();
-    backAction->setGrow(1);
-    backAction->setHeight(48);
-    backAction->setMarginLeft(10);
-    backAction->setPadding(10, 14, 10, 14);
-    backAction->setBackgroundColor(ui::rowBg());
-    ui::tappable(backAction, ui::Tap::Act);
-    backAction->addView(ui::brandLabel("‹", 24, ui::text()));
-    auto* backLabel = ui::brandTitle("BACK", 19, ui::text());
-    backLabel->setMarginLeft(10);
-    backAction->addView(backLabel);
-    backAction->registerClickAction([this](brls::View*) {
-        ui::tryFocus(rowFocus());
-        return true;
-    });
-    actions->addView(backAction);
     content->addView(actions);
 
     auto* body = ui::vbox();

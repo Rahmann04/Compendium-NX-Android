@@ -228,6 +228,22 @@ void InstallFlow::showFilePicker(const ModDetails& d) {
     });
     pane_->addView(scroll);
 
+    // Touchscreen Back belongs to the file-selection screen opened by Install,
+    // not the mod preview shown before entering this flow.
+    auto* back = ui::focusRow();
+    back->setWidth(180);
+    back->setHeight(46);
+    back->setMarginTop(10);
+    back->setBackgroundColor(ui::rowBg());
+    back->setJustifyContent(brls::JustifyContent::CENTER);
+    back->addView(ui::brandLabel("‹  BACK", 18, ui::text()));
+    ui::tappable(back, ui::Tap::Act);
+    back->registerClickAction([this](brls::View*) {
+        leave();
+        return true;
+    });
+    pane_->addView(back);
+
     size_t rec = recommendedFile(d, game, installed);
     bool versionWordIsMod = modUsesVersionWord(d, game);
     brls::View* recRow = nullptr;
