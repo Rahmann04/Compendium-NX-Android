@@ -353,7 +353,7 @@ void AddModsPage::rebuild() {
     });
     if (hadFocus) brls::Application::giveFocus(first ? first : importRow);
     return;
-#endif
+#else
     writeRuntimeLog("INFO", "ADD_MODS_PAGE", "INBOX_SCAN_BEGIN");
     auto files = inboxFiles();
     writeRuntimeLog("INFO", "ADD_MODS_PAGE", "INBOX_SCAN_SUCCESS");
@@ -558,6 +558,7 @@ void AddModsPage::rebuild() {
         showInboxFile(focusedPath_.empty() ? files.front() : mm::fs::path(focusedPath_));
     else
         showLinkIntro();
+#endif
 }
 
 void AddModsPage::showInboxFile(const mm::fs::path& path) {
