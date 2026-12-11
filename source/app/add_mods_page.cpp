@@ -273,13 +273,85 @@ void AddModsPage::rebuild() {
     importRow->updateActionHint(brls::BUTTON_A, "Choose file");
     list_->addView(importRow);
     first = importRow;
+
+    // Files copied here or selected through the Android picker are listed in inbox.
+    auto files = inboxFiles();
+    const auto& installed = AppState::get().snapshot().installedKeys;
+    for (const auto& path : files) {
+        auto* row = ui::focusRow();
+        ui::tappable(row);
+        row->addView(ui::label(ui::icon::file, 24, ui::accent()));
+        auto* text = ui::vbox();
+        text->setGrow(1);
+        text->setShrink(1);
+        text->setMarginLeft(12);
+        text->addView(ui::label(path.filename().string(), 17, ui::text()));
+        std::error_code ec;
+        auto size = mm::fs::file_size(path, ec);
+        auto* sub = ui::label(formatSize(size) + " · " + modified(path), 14, ui::muted());
+        sub->setMarginTop(3);
+        text->addView(sub);
+        row->addView(text);
+        if (installed.count("file:" + path.filename().string()))
+            row->addView(ui::label(ui::icon::check, 22, ui::ok()));
+
+        auto p = path;
+        row->getFocusEvent()->subscribe([this, p](brls::View*) {
+            if (paneFree()) showInboxFile(p);
+        });
+        row->registerClickAction([this, p](brls::View*) {
+            installInboxFile(p);
+            return true;
+        });
+        row->updateActionHint(brls::BUTTON_A, "Install");
+        row->registerAction("Delete file", brls::BUTTON_X, [this, p](brls::View*) {
+            deleteInboxFile(p);
+            return true;
+        });
+
+        auto* deleteButton = ui::focusRow();
+        deleteButton->setJustifyContent(brls::JustifyContent::CENTER);
+        deleteButton->setWidth(42);
+        deleteButton->setHeight(36);
+        deleteButton->setCornerRadius(6);
+        deleteButton->setMarginLeft(6);
+        deleteButton->setBackgroundColor(ui::accentDim());
+        deleteButton->setLineBottom(2);
+        deleteButton->setLineColor(ui::accent());
+        deleteButton->setMinWidth(42);
+        deleteButton->setMaxWidth(42);
+        deleteButton->setShrink(0);
+        auto* deleteIcon = ui::label(ui::icon::remove, 21, ui::paper());
+        deleteIcon->setWidthPercentage(100);
+        deleteIcon->setHorizontalAlign(brls::HorizontalAlign::CENTER);
+        deleteButton->addView(deleteIcon);
+        ui::tappable(deleteButton, ui::Tap::Act);
+        deleteButton->registerClickAction([this, p](brls::View*) {
+            deleteInboxFile(p);
+            return true;
+        });
+        deleteButton->updateActionHint(brls::BUTTON_A, "Delete file");
+        row->addView(deleteButton);
+
+        list_->addView(row);
+        if (p.string() == focusedPath_) first = row;
+    }
+    if (files.empty()) {
+        auto* none = ui::label("No files in switch/Compendium/inbox yet. Use Import from storage or copy .zip, .7z, .rar or .cpk files into that folder.", 15, ui::muted(), false);
+        none->setMargins(0, 6, 6, 6);
+        list_->addView(none);
+    }
+
     clearPane();
     pane_->addView(ui::label("Import from Storage", 26, ui::paper()));
-    auto* importDescription = ui::label("Choose a mod archive from your device storage. Supported formats: .zip, .7z, .rar and .cpk.", 17, ui::muted(), false);
+    auto* importDescription = ui::label("Choose a mod archive from your device storage, or select a file already in switch/Compendium/inbox. Supported formats: .zip, .7z, .rar and .cpk.", 17, ui::muted(), false);
     importDescription->setMarginTop(14);
     pane_->addView(importDescription);
-    importRow->registerAction("Back", brls::BUTTON_B, [importRow](brls::View*) { brls::Application::giveFocus(importRow); return true; });
-    if (hadFocus) brls::Application::giveFocus(importRow);
+    importRow->registerAction("Back", brls::BUTTON_B, [importRow](brls::View*) {
+        brls::Application::giveFocus(importRow);
+        return true;
+    });
+    if (hadFocus) brls::Application::giveFocus(first ? first : importRow);
     return;
 #endif
     writeRuntimeLog("INFO", "ADD_MODS_PAGE", "INBOX_SCAN_BEGIN");

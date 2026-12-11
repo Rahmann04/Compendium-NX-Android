@@ -324,7 +324,7 @@ brls::View* PaperSeam::hitTest(brls::Point) { return nullptr; }
 void PaperSeam::animate() {
     if (phase_.isRunning()) phase_.stop();
     phase_.reset(0.0f);
-    phase_.addStep(1.0f, 7200, brls::EasingFunction::linear);
+    phase_.addStep(1.0f, 4800, brls::EasingFunction::linear);
     phase_.setTickCallback([this] { if (hasParent()) getParent()->invalidate(); });
     phase_.setEndCallback([this](bool finished) { if (finished && hasParent()) animate(); });
     phase_.start();
@@ -342,7 +342,7 @@ void PaperSeam::draw(NVGcontext* vg, float x, float y, float width, float height
         const float lean = std::min(41.1f, height * 0.0605f);
         auto wave = [phase](float t) {
             return std::sin(t * 12.5663706144f + phase) * 4.2f
-                 + std::sin(t * 25.1327412287f - phase * 0.65f) * 1.4f;
+                 + std::sin(t * 25.1327412287f + phase * 2.0f) * 1.4f;
         };
         nvgMoveTo(vg, x + 2.0f + wave(0.0f), y);
         for (int i = 1; i <= segments; ++i) {
@@ -357,7 +357,7 @@ void PaperSeam::draw(NVGcontext* vg, float x, float y, float width, float height
         constexpr int segments = 48;
         auto wave = [phase](float t) {
             return std::sin(t * 12.5663706144f + phase) * 3.0f
-                 + std::sin(t * 25.1327412287f - phase * 0.65f) * 1.0f;
+                 + std::sin(t * 25.1327412287f + phase * 2.0f) * 1.0f;
         };
         nvgMoveTo(vg, x, y + 2.0f + wave(0.0f));
         for (int i = 1; i <= segments; ++i) {
