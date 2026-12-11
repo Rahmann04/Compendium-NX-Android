@@ -754,11 +754,11 @@ void BrowsePage::showPreview(int row) {
     heroFrame->setCornerRadius(5);
     heroFrame->setMarginBottom(10);
     content->addView(heroFrame);
-    auto* hero = new brls::Image();
-    hero->setHeight(260);
+    auto* hero = new ui::AspectImage();
+    hero->setWidthPercentage(100);
     hero->setCornerRadius(3);
     hero->setBackgroundColor(ui::thumbBg());
-    // FIT preserves the complete mod thumbnail instead of cropping its edges.
+    // The view and its frame follow the decoded thumbnail ratio; FIT remains unchanged.
     hero->setScalingType(brls::ImageScalingType::FIT);
     hero->setClipsToBounds(true);
     heroFrame->addView(hero);

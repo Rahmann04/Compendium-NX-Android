@@ -34,6 +34,12 @@ brls::Label* brandTitle(const std::string& text, float size, NVGcolor color);
 brls::Label* brandLabel(const std::string& text, float size, NVGcolor color);
 brls::Label* brandUi(const std::string& text, float size, NVGcolor color);
 
+// Image view whose height follows the decoded image ratio at the available width.
+class AspectImage final : public brls::Image {
+public:
+    void onLayout() override;
+};
+
 // Mod cards use the same diagonal angle as the torn-paper divider.
 class AngledRow final : public brls::Box {
 public:

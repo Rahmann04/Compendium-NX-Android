@@ -607,11 +607,11 @@ void MyModsPage::showModPage(const mm::ModRecord& m, brls::Box* content) {
         if (!wanted()) return;
         body->clearViews();  // only the spinner: focus can't be in it
         if (!d.screenshotUrls.empty()) {
-            auto* hero = new brls::Image();
-            hero->setHeight(240);
+            auto* hero = new ui::AspectImage();
+            hero->setWidthPercentage(100);
             hero->setCornerRadius(6);
             hero->setBackgroundColor(ui::thumbBg());
-            // Keep the full online screenshot visible without cutting off its edges.
+            // Let the preview frame follow the decoded screenshot's native ratio.
             hero->setScalingType(brls::ImageScalingType::FIT);
             hero->setClipsToBounds(true);
             hero->setMarginBottom(10);

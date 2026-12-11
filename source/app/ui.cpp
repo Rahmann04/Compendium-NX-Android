@@ -9,6 +9,18 @@
 
 namespace app::ui {
 
+void AspectImage::onLayout() {
+    brls::Image::onLayout();
+    const float imageWidth = getOriginalImageWidth();
+    const float imageHeight = getOriginalImageHeight();
+    const float viewWidth = getWidth();
+    if (imageWidth <= 0.0f || imageHeight <= 0.0f || viewWidth <= 0.0f) return;
+
+    const float naturalHeight = viewWidth * imageHeight / imageWidth;
+    if (std::fabs(getHeight() - naturalHeight) > 0.5f)
+        setHeight(naturalHeight);
+}
+
 BackgroundParticles::BackgroundParticles() {
     setFocusable(false); setHideHighlight(true);
     setPositionType(brls::PositionType::ABSOLUTE);
