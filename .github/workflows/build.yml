@@ -42,14 +42,27 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import os
           import re
 
           gradle = Path("library/borealis/android-project/app/build.gradle")
           text = gradle.read_text()
 
+          run_number = int(os.environ["GITHUB_RUN_NUMBER"])
           code_matches = re.findall(r'(?m)^\s*versionCode\s+(\d+)\s*$', text)
-          if code_matches != ["2"]:
-              raise SystemExit(f"Unexpected Android versionCode: {code_matches}; expected 2")
+          if len(code_matches) != 1:
+              raise SystemExit(f"Expected one Android versionCode, found {code_matches}")
+
+          # Keep versionCode monotonic across CI builds so Android can update
+          # an existing installation instead of rejecting a downgrade.
+          version_code = max(int(code_matches[0]), run_number)
+          text, code_count = re.subn(
+              r'(?m)^(\s*versionCode\s+)\d+(\s*(?://.*)?$)',
+              rf'\g<1>{version_code}\g<2>',
+              text,
+          )
+          if code_count != 1:
+              raise SystemExit(f"Expected one Gradle versionCode, found {code_count}")
 
           text, name_count = re.subn(
               r'(?m)^(\s*versionName\s+)"[^"]+"(\s*(?://.*)?$)',
@@ -60,7 +73,7 @@ jobs:
               raise SystemExit(f"Expected one Gradle versionName, found {name_count}")
 
           gradle.write_text(text)
-          print("Android APK version synchronized: versionName=1.0.2, versionCode=2.")
+          print(f"Android APK version synchronized: versionName=1.0.2, versionCode={version_code}.")
           PY
 
       # Never fall back to the runner's temporary debug key. All APKs must use
