@@ -216,7 +216,7 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
     // A plain scrolling list: rows are appended as pages arrive, so loading more never
     // moves the user's position (Borealis' RecyclerFrame can only reload everything).
     list_ = ui::vbox();
-    list_->setPadding(6, 28, 6, 6);  // room for the highlight; keeps rows clear of the scroll bar
+    list_->setPadding(6, 42, 6, 6);  // clear gutter for the angled paper divider
     auto* browseScroll = new BrowseScrollFrame();
     scroll_ = browseScroll;
     browseScroll->onScroll = [this] { onListScrolled(); };
@@ -380,7 +380,7 @@ void BrowsePage::onLayout() {
         pane_->setGrow(1);
         pane_->setPadding(16, 20, 16, 20);
     } else {
-        if (paperSpine_) { paperSpine_->setWidth(12); paperSpine_->setHeight(brls::View::AUTO); }
+        if (paperSpine_) { paperSpine_->setWidth(36); paperSpine_->setHeight(brls::View::AUTO); }
         left_->setHeight(brls::View::AUTO);
         left_->setMinHeight(brls::View::AUTO);
         left_->setMaxHeight(brls::View::AUTO);

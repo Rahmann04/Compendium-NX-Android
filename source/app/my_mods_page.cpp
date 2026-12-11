@@ -42,7 +42,7 @@ MyModsPage::MyModsPage() : brls::Box(brls::Axis::ROW) {
     left->addView(header);
 
     list_ = ui::vbox();
-    list_->setPaddingRight(28);  // keeps rows clear of the scroll bar
+    list_->setPaddingRight(42);  // clear gutter for the angled paper divider
     auto* scroll = new brls::ScrollingFrame();
     scroll->setGrow(1);
     scroll->setContentView(list_);
@@ -113,7 +113,7 @@ void MyModsPage::onLayout() {
         pane_->setGrow(1);
         pane_->setPadding(16, 20, 16, 20);
     } else {
-        if (paperSpine_) { paperSpine_->setWidth(12); paperSpine_->setHeight(brls::View::AUTO); }
+        if (paperSpine_) { paperSpine_->setWidth(36); paperSpine_->setHeight(brls::View::AUTO); }
         left_->setHeight(brls::View::AUTO);
         left_->setMinHeight(brls::View::AUTO);
         left_->setMaxHeight(brls::View::AUTO);
@@ -163,7 +163,7 @@ void MyModsPage::rebuild() {
         list_->addView(head);
         for (const auto& p : pending) {
             auto* row = ui::focusRow();
-        ui::tappable(row);
+            ui::tappable(row, ui::Tap::SelectOnly);
             row->addView(ui::label(ui::icon::file, 24, ui::accent()));
             auto* text = ui::vbox();
             text->setMarginLeft(12);
@@ -375,15 +375,51 @@ void MyModsPage::onChildFocusGained(brls::View* directChild, brls::View* focused
 
 void MyModsPage::showPending(const PendingInstall& p) {
     clearPane();
-    pane_->addView(ui::label(p.details.summary.name, 26, ui::text()));
+    pane_->addView(ui::brandTitle(p.details.summary.name, 30, ui::text()));
     auto* meta = ui::label(p.file.filename + " · " + formatFileSize(p.file.size), 16, ui::muted());
     meta->setMargins(4, 0, 16, 0);
     pane_->addView(meta);
+
+    std::error_code ec;
+    const auto actualSize = mm::fs::file_size(p.archive, ec);
+    const bool complete = !ec && actualSize > 0 &&
+                          (p.file.size <= 0 || static_cast<int64_t>(actualSize) == p.file.size);
     pane_->addView(ui::label(
-        "This file was downloaded but isn't installed yet. The install may have failed, been cancelled, "
-        "or the app closed part-way.\n\nPress A to finish installing it (no need to download again), "
-        "or X to delete the download and free the space.",
-        16, nvgRGB(0xc8, 0xc8, 0xc8), false));
+        complete
+            ? "This download is ready to install. If the previous attempt failed or was cancelled, you can retry without downloading it again."
+            : "The download is incomplete or its size does not match the source listing. Install will download it again; you can also delete the saved file.",
+        16, ui::muted(), false));
+
+    auto* actions = ui::hbox();
+    actions->setMarginTop(20);
+
+    auto* install = ui::focusRow();
+    install->setBackgroundColor(ui::accent());
+    install->setLineColor(ui::paper());
+    install->setWidth(190);
+    install->setJustifyContent(brls::JustifyContent::CENTER);
+    install->addView(ui::brandLabel(complete ? "INSTALL" : "RETRY DOWNLOAD", 17, ui::paper()));
+    ui::tappable(install, ui::Tap::Act);
+    install->registerClickAction([this, p](brls::View*) {
+        paneToFlow().install(p.details, p.file);
+        return true;
+    });
+    actions->addView(install);
+
+    auto* remove = ui::focusRow();
+    remove->setBackgroundColor(ui::accentDim());
+    remove->setLineColor(ui::accent());
+    remove->setWidth(170);
+    remove->setMarginLeft(10);
+    remove->setJustifyContent(brls::JustifyContent::CENTER);
+    remove->addView(ui::brandLabel("DELETE DOWNLOAD", 16, ui::paper()));
+    ui::tappable(remove, ui::Tap::Act);
+    remove->registerClickAction([this, p](brls::View*) {
+        discardPending(p);
+        return true;
+    });
+    actions->addView(remove);
+    pane_->addView(actions);
 }
 
 void MyModsPage::discardPending(const PendingInstall& p) {

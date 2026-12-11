@@ -788,7 +788,8 @@ std::vector<PendingInstall> AppState::pendingInstalls(mm::Game g) const {
             p.file = fileFromJson(j.value("file", json::object()));
             p.details.files = {p.file};
             p.archive = archivePathFor(p.file);
-            if (isDownloaded(p.file)) out.push_back(std::move(p));
+            // Keep interrupted or size-mismatched downloads visible so they can be retried or deleted.
+            out.push_back(std::move(p));
         } catch (...) {
             // unreadable sidecar: ignore it
         }
@@ -803,13 +804,24 @@ std::optional<PendingInstall> AppState::pendingFor(const std::string& sourceKey)
 }
 
 void AppState::discardPending(int64_t fileId) const {
+    const auto prefix = std::to_string(fileId);
     std::error_code ec;
-    for (mm::fs::directory_iterator it(downloadsDir(), ec), end; it != end; it.increment(ec)) {
-        auto name = it->path().filename().string();
-        auto prefix = std::to_string(fileId);
-        if (name == prefix + ".json" || name.rfind(prefix + "-", 0) == 0) mm::removeTree(it->path());
+    std::vector<mm::fs::path> paths;
+    for (mm::fs::directory_iterator it(downloadsDir(), ec), end; !ec && it != end; it.increment(ec)) {
+        const auto name = it->path().filename().string();
+        if (name == prefix + ".json" || name.rfind(prefix + "-", 0) == 0)
+            paths.push_back(it->path());
     }
-    mm::removeTree(workDirFor(fileId));
+    // Delete only after enumeration; removing the current entry while iterating can
+    // invalidate directory iteration on some Android filesystem implementations.
+    for (const auto& path : paths) {
+        std::string error;
+        if (!mm::removeTree(path, &error))
+            throw std::runtime_error("Couldn't delete " + path.filename().string() + ": " + error);
+    }
+    std::string error;
+    if (!mm::removeTree(workDirFor(fileId), &error))
+        throw std::runtime_error("Couldn't delete temporary install files: " + error);
 }
 
 // ------------------------------------------------------------------ text helpers

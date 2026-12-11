@@ -192,7 +192,7 @@ PaperSeam::PaperSeam() : brls::Box(brls::Axis::COLUMN) {
     setFocusable(false);
     setHideHighlight(true);
     setBackgroundColor(nvgRGBA(0, 0, 0, 0));
-    setWidth(12);
+    setWidth(36);
     setShrink(0);
 }
 
@@ -202,14 +202,22 @@ void PaperSeam::draw(NVGcontext* vg, float x, float y, float width, float height
     nvgSave(vg);
     nvgBeginPath(vg);
     if (height >= width) {
-        nvgMoveTo(vg, x + 3, y);
-        for (int i = 1; i <= 16; ++i) {
-            const float py = y + height * static_cast<float>(i) / 16.0f;
-            nvgLineTo(vg, x + 2 + ((i % 3) == 0 ? 2 : (i % 2)), py);
+        // Lean the torn-paper spine gently right toward the bottom. Neighboring panes
+        // and mod rows remain axis-aligned; only this divider's painted shape is angled.
+        constexpr int segments = 20;
+        const float lean = std::min(18.0f, height * 0.025f);
+        nvgMoveTo(vg, x + 4, y);
+        for (int i = 1; i <= segments; ++i) {
+            const float t = static_cast<float>(i) / segments;
+            const float py = y + height * t;
+            const float jitter = (i % 3) == 0 ? 2.0f : static_cast<float>(i % 2);
+            nvgLineTo(vg, x + 4 + lean * t + jitter, py);
         }
-        for (int i = 16; i >= 0; --i) {
-            const float py = y + height * static_cast<float>(i) / 16.0f;
-            nvgLineTo(vg, x + width - 2 - ((i % 3) == 0 ? 2 : (i % 2)), py);
+        for (int i = segments; i >= 0; --i) {
+            const float t = static_cast<float>(i) / segments;
+            const float py = y + height * t;
+            const float jitter = (i % 3) == 0 ? 2.0f : static_cast<float>(i % 2);
+            nvgLineTo(vg, x + 18 + lean * t - jitter, py);
         }
     } else {
         nvgMoveTo(vg, x, y + 3);
