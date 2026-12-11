@@ -21,6 +21,7 @@ public:
     void setActive(Page page);
     void refresh();
     brls::View* itemFor(Page page);
+    void onWindowSizeChanged() override;
     void draw(NVGcontext* vg, float x, float y, float width, float height,
               brls::Style style, brls::FrameContext* ctx) override;
 
@@ -35,6 +36,7 @@ private:
 
     brls::Box* makeRow(const char* icon, const std::string& text,
                        brls::Label** iconOut, brls::Label** textOut);
+    void applyResponsiveLayout();
 
     Page active_ = Page::Home;
     std::vector<Item> items_;

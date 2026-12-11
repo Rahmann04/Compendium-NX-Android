@@ -55,23 +55,28 @@ private:
 
 brls::Box* Sidebar::makeRow(const char* glyph, const std::string& text,
                             brls::Label** iconOut, brls::Label** textOut) {
-    const bool compact = brls::Application::contentWidth < 520.0f;
+    const bool compact = brls::Application::contentWidth / 5.0f < 190.0f ||
+                         brls::Application::contentHeight < 600.0f;
     auto* row = new BrandNavTab();
     row->setFocusable(true);
     row->setHeight(52);
     row->setMinWidth(0);
-    row->setGrow(1);
+    // A fixed percentage basis prevents longer labels (especially MY MODS)
+    // from taking space away from the other navigation items.
+    row->setWidthPercentage(20.0f);
+    row->setGrow(0);
     row->setShrink(1);
     row->setPadding(0, compact ? 3 : 8, 0, compact ? 3 : 8);
-    row->setMarginLeft(2);
-    row->setMarginRight(2);
+    row->setMarginLeft(0);
+    row->setMarginRight(0);
     row->setCornerRadius(0);
     row->setHighlightCornerRadius(0);
     row->setBackgroundColor(nvgRGBA(0, 0, 0, 0));
     auto* icon = ui::brandUi(glyph, compact ? 17 : 21, ui::muted());
     icon->setWidth(compact ? 19 : 25);
     auto* label = ui::brandLabel(text, compact ? 12 : 17, ui::text());
-    label->setMarginLeft(compact ? 3 : 7);
+    label->setMinWidth(0);
+    label->setMarginLeft(compact ? 2 : 7);
     label->setShrink(1);
     row->addView(icon);
     row->addView(label);
@@ -83,7 +88,9 @@ brls::Box* Sidebar::makeRow(const char* glyph, const std::string& text,
 Sidebar::Sidebar() : brls::Box(brls::Axis::ROW) {
     setWidthPercentage(100);
     setHeight(76);
-    setPadding(8, 18, 8, 18);
+    const bool compact = brls::Application::contentWidth / 5.0f < 190.0f ||
+                         brls::Application::contentHeight < 600.0f;
+    setPadding(8, compact ? 6 : 18, 8, compact ? 6 : 18);
     setBackgroundColor(nvgRGBA(0, 0, 0, 0));
     const std::pair<Page, std::pair<const char*, const char*>> defs[] = {
         {Page::Home, {ui::icon::home, "HOME"}},
@@ -163,6 +170,29 @@ void Sidebar::setActive(Page page) {
         item.icon->setTextColor(selected ? ui::paper() : ui::muted());
         item.text->setTextColor(selected ? ui::paper() : ui::text());
     }
+}
+
+void Sidebar::applyResponsiveLayout() {
+    const bool compact = brls::Application::contentWidth / 5.0f < 190.0f ||
+                         brls::Application::contentHeight < 600.0f;
+    setPadding(8, compact ? 6 : 18, 8, compact ? 6 : 18);
+
+    for (auto& item : items_) {
+        item.row->setWidthPercentage(20.0f);
+        item.row->setGrow(0);
+        item.row->setShrink(1);
+        item.row->setPadding(0, compact ? 3 : 8, 0, compact ? 3 : 8);
+        item.row->setMarginLeft(0);
+        item.row->setMarginRight(0);
+        item.icon->setWidth(compact ? 19 : 25);
+        item.text->setFontSize(compact ? 12 : 17);
+        item.text->setMarginLeft(compact ? 2 : 7);
+    }
+}
+
+void Sidebar::onWindowSizeChanged() {
+    brls::Box::onWindowSizeChanged();
+    applyResponsiveLayout();
 }
 
 void Sidebar::refresh() {
