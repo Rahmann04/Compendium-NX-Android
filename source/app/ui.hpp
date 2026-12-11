@@ -46,8 +46,12 @@ public:
 class PaperSeam final : public brls::Box {
 public:
     PaperSeam();
+    ~PaperSeam() override;
     void draw(NVGcontext* vg, float x, float y, float width, float height,
               brls::Style style, brls::FrameContext* ctx) override;
+private:
+    brls::Animatable phase_{0.0f};
+    void animate();
 };
 
  // Lightweight looping decoration shared by every page. It never receives focus or touch.

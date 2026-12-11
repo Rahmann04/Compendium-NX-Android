@@ -40,7 +40,7 @@ public:
         // The visible right edge is anchored to the viewport, not the scrolling
         // content, so its angle remains fixed while rows move underneath it.
         if (width > 0.0f && height > 0.0f) {
-            const float lean = std::min(37.4f, height * 0.055f);
+            const float lean = std::min(41.1f, height * 0.0605f);
             const float topEdge = x + width - 31.0f;
             const float bottomEdge = topEdge + lean;
             nvgSave(vg);
@@ -115,7 +115,7 @@ public:
               brls::Style style, brls::FrameContext* ctx) override {
         brls::Box::draw(vg, x, y, width, height, style, ctx);
         if (width <= 0.0f || height <= 0.0f) return;
-        const float lean = std::min(37.4f, height * 0.055f);
+        const float lean = std::min(41.1f, height * 0.0605f);
         nvgSave(vg);
         nvgBeginPath(vg);
         nvgMoveTo(vg, x + width - lean, y);

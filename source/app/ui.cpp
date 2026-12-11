@@ -307,7 +307,7 @@ void AngledRow::draw(NVGcontext* vg, float x, float y, float width, float height
                      brls::Style style, brls::FrameContext* ctx) {
     brls::Box::draw(vg, x, y, width, height, style, ctx);
     if (width <= 0.0f || height <= 0.0f) return;
-    const float lean = std::min(37.4f, height * 0.055f);
+    const float lean = std::min(41.1f, height * 0.0605f);
     nvgSave(vg);
     nvgBeginPath(vg);
     nvgMoveTo(vg, x + width - lean, y);
@@ -325,6 +325,18 @@ PaperSeam::PaperSeam() : brls::Box(brls::Axis::COLUMN) {
     setBackgroundColor(nvgRGBA(0, 0, 0, 0));
     setWidth(36);
     setShrink(0);
+    animate();
+}
+
+PaperSeam::~PaperSeam() { phase_.stop(); }
+
+void PaperSeam::animate() {
+    if (phase_.isRunning()) phase_.stop();
+    phase_.reset(0.0f);
+    phase_.addStep(1.0f, 7200, brls::EasingFunction::linear);
+    phase_.setTickCallback([this] { if (hasParent()) getParent()->invalidate(); });
+    phase_.setEndCallback([this](bool finished) { if (finished && hasParent()) animate(); });
+    phase_.start();
 }
 
 void PaperSeam::draw(NVGcontext* vg, float x, float y, float width, float height,
@@ -336,7 +348,7 @@ void PaperSeam::draw(NVGcontext* vg, float x, float y, float width, float height
         // Use a stronger diagonal so the torn-paper split is clearly visible.
         // The Browse viewport paints a matching edge anchored to its own frame.
         constexpr int segments = 24;
-        const float lean = std::min(37.4f, height * 0.055f);
+        const float lean = std::min(41.1f, height * 0.0605f);
         nvgMoveTo(vg, x + 2, y);
         for (int i = 1; i <= segments; ++i) {
             const float t = static_cast<float>(i) / segments;
@@ -366,6 +378,23 @@ void PaperSeam::draw(NVGcontext* vg, float x, float y, float width, float height
     nvgFill(vg);
 
     if (height >= width) {
+        // A red-and-white paper-fiber glint travels down the divider in a continuous loop.
+        const float travel = std::fmod(phase_.getValue(), 1.0f);
+        const float glintY = y + travel * (height + 52.0f) - 26.0f;
+        if (glintY > y - 18.0f && glintY < y + height + 18.0f) {
+            nvgBeginPath(vg);
+            nvgMoveTo(vg, x + 5.0f, glintY);
+            nvgLineTo(vg, x + width - 5.0f, glintY + 7.0f);
+            nvgStrokeColor(vg, nvgRGBA(230, 0, 18, 190));
+            nvgStrokeWidth(vg, 2.2f);
+            nvgStroke(vg);
+            nvgBeginPath(vg);
+            nvgMoveTo(vg, x + 8.0f, glintY - 3.0f);
+            nvgLineTo(vg, x + width - 8.0f, glintY + 4.0f);
+            nvgStrokeColor(vg, nvgRGBA(255, 255, 255, 190));
+            nvgStrokeWidth(vg, 1.0f);
+            nvgStroke(vg);
+        }
         for (float py = y + 34; py < y + height - 18; py += 118) {
             nvgBeginPath(vg);
             nvgMoveTo(vg, x + 3, py);
