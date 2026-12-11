@@ -277,7 +277,7 @@ void AddModsPage::rebuild() {
     auto* importDescription = ui::label("Choose a mod archive from your device storage. Supported formats: .zip, .7z, .rar and .cpk.", 17, ui::muted(), false);
     importDescription->setMarginTop(14);
     pane_->addView(importDescription);
-    importRow->registerAction("Back", brls::BUTTON_B, [this](brls::View*) { brls::Application::giveFocus(importRow); return true; });
+    importRow->registerAction("Back", brls::BUTTON_B, [importRow](brls::View*) { brls::Application::giveFocus(importRow); return true; });
     if (hadFocus) brls::Application::giveFocus(importRow);
     return;
 #endif
