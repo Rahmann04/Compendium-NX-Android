@@ -70,6 +70,7 @@ public:
         // Fixed width: labels measured while the pane was re-laying out kept stale ellipses.
         auto* text = ui::vbox();
         text->setGrow(1);
+        text->setShrink(1);
         text->setMinWidth(0);
         text->setMarginLeft(12);
         textBox = text;
@@ -96,18 +97,8 @@ public:
         // Do not access child views until both layout-dependent members are ready.
         if (!thumb || !textBox) return;
 
-        const float width = getWidth();
-        if (width <= 0.0f) return;
-        const float targetThumbWidth = 48.0f;
-        if (targetThumbWidth != thumbWidth) {
-            thumbWidth = targetThumbWidth;
-            thumb->setDimensions(thumbWidth, thumbWidth * 0.5625f);
-        }
-        const float target = std::max(80.0f, width - thumbWidth - 56.0f);
-        if (target > textWidth + 1.0f || target < textWidth - 1.0f) {
-            textWidth = target;
-            textBox->setWidth(textWidth);
-        }
+        // Child sizing is handled by the row's flex layout. Avoid changing child
+        // dimensions from inside onLayout(), which can trigger repeated layout passes.
     }
 
     brls::Image* thumb = nullptr;
@@ -115,8 +106,6 @@ public:
     brls::Label* meta = nullptr;
     brls::Label* status = nullptr;
     brls::Box* textBox = nullptr;
-    float textWidth = 264.0f;
-    float thumbWidth = 48.0f;
     int row = -1;
     int64_t modId = 0;
     std::string sourceKey;
