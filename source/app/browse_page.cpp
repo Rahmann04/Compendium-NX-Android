@@ -316,8 +316,8 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
     // Attach the completed view tree only after all page members and callbacks exist.
     writeRuntimeLog("INFO", "BROWSE_PAGE", "ROOT_ATTACH_BEGIN");
     addView(left_);
-    addView(pane_);
     addView(paperSpine);
+    addView(pane_);
     addView(sink_);
     addView(new ui::MenuAtmosphere(searchMode_ ? 0.41f : 0.29f));
     writeRuntimeLog("INFO", "BROWSE_PAGE", "ROOT_ATTACH_SUCCESS");

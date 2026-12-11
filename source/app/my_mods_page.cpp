@@ -477,9 +477,12 @@ void MyModsPage::showDetails(const std::string& id) {
     if (!m) return;
 
     auto* content = ui::vbox();
+    content->setWidthPercentage(100);
+    content->setShrink(1);
     content->setPadding(0, 22, 20, 0);
     auto* scroll = new brls::ScrollingFrame();
     scroll->setGrow(1);
+    scroll->setShrink(1);
     scroll->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);
     scroll->setContentView(content);
     pane_->addView(scroll);
@@ -489,6 +492,8 @@ void MyModsPage::showDetails(const std::string& id) {
     });
 
     auto* profileCard = ui::vbox();
+    profileCard->setWidthPercentage(100);
+    profileCard->setShrink(1);
     profileCard->setPadding(14, 16, 14, 16);
     profileCard->setBackgroundColor(ui::sidebarBg());
     profileCard->setCornerRadius(4);
@@ -509,6 +514,8 @@ void MyModsPage::showDetails(const std::string& id) {
 
     auto addNote = [content](const std::string& text, NVGcolor color, NVGcolor bg) {
         auto* box = ui::hbox();
+        box->setWidthPercentage(100);
+        box->setShrink(1);
         box->setBackgroundColor(bg);
         box->setCornerRadius(4);
         box->setPadding(10, 12, 10, 12);
@@ -576,6 +583,8 @@ void MyModsPage::showDetails(const std::string& id) {
         info.pop_back();
     }
     auto* installInfo = ui::vbox();
+    installInfo->setWidthPercentage(100);
+    installInfo->setShrink(1);
     installInfo->setPadding(12, 14, 12, 14);
     installInfo->setBackgroundColor(ui::rowBg());
     installInfo->setCornerRadius(3);
@@ -602,6 +611,8 @@ void MyModsPage::showModPage(const mm::ModRecord& m, brls::Box* content) {
     heading->setMargins(22, 0, 8, 0);
     content->addView(heading);
     auto* body = ui::vbox();
+    body->setWidthPercentage(100);
+    body->setShrink(1);
     body->addView(new brls::ProgressSpinner());
     content->addView(body);
 
@@ -615,6 +626,7 @@ void MyModsPage::showModPage(const mm::ModRecord& m, brls::Box* content) {
         if (!d.screenshotUrls.empty()) {
             auto* hero = new ui::AspectImage();
             hero->setWidthPercentage(100);
+            hero->setShrink(1);
             hero->setCornerRadius(6);
             hero->setBackgroundColor(ui::thumbBg());
             // Let the preview frame follow the decoded screenshot's native ratio.
@@ -629,11 +641,17 @@ void MyModsPage::showModPage(const mm::ModRecord& m, brls::Box* content) {
         for (size_t i = 0; i < paras.size(); ++i) {
             // One focusable chunk per paragraph, so it can be scrolled through.
             auto* chunk = ui::vbox();
+            chunk->setWidthPercentage(100);
+            chunk->setShrink(1);
             chunk->setFocusable(true);
             chunk->setHideHighlightBackground(true);
             chunk->setHighlightPadding(4);
             chunk->setMarginTop(i == 0 ? 10 : 8);
-            chunk->addView(ui::label(paras[i], 16, nvgRGB(0xc8, 0xc8, 0xc8), false));
+            auto* paragraph = ui::label(paras[i], 16, nvgRGB(0xc8, 0xc8, 0xc8), false);
+            paragraph->setWidthPercentage(100);
+            paragraph->setGrow(1);
+            paragraph->setShrink(1);
+            chunk->addView(paragraph);
             body->addView(chunk);
         }
     };

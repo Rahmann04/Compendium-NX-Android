@@ -101,27 +101,6 @@ void MenuAtmosphere::draw(NVGcontext* vg, float x, float y, float width, float h
     const float phase = std::fmod(phase_.getValue() + phaseOffset_, 1.0f);
     nvgSave(vg);
 
-    // Long paper-cut streaks travel visibly from the top edge to the bottom.
-    // Their length scales with the page so the motion remains readable on phones and tablets.
-    for (int i = 0; i < 2; ++i) {
-        const float progress = std::fmod(phase + i * 0.53f, 1.0f);
-        const float py = y + (progress * 1.34f - 0.17f) * height;
-        const float px = x + width * (i == 0 ? 0.18f : 0.78f);
-        const float streak = std::clamp(height * 0.14f, 72.0f, 190.0f);
-        nvgBeginPath(vg);
-        nvgMoveTo(vg, px - 16.0f, py);
-        nvgLineTo(vg, px + 24.0f, py + streak);
-        nvgStrokeColor(vg, nvgRGBA(255, 255, 255, 82));
-        nvgStrokeWidth(vg, 2.0f);
-        nvgStroke(vg);
-        nvgBeginPath(vg);
-        nvgMoveTo(vg, px - 7.0f, py + 7.0f);
-        nvgLineTo(vg, px + 15.0f, py + streak * 0.82f);
-        nvgStrokeColor(vg, nvgRGBA(230, 0, 18, 112));
-        nvgStrokeWidth(vg, 3.0f);
-        nvgStroke(vg);
-    }
-
     // A small set of drifting specks and corner cuts adds motion without visual noise.
     static constexpr float specks[][3] = {
         {0.08f,0.22f,2.0f},{0.27f,0.68f,1.5f},{0.43f,0.16f,1.8f},
@@ -227,15 +206,12 @@ void PaperTransition::draw(NVGcontext* vg, float x, float y, float width, float 
 
 
 namespace {
-int g_brandTitleFont = -1;
-int g_brandLabelFont = -1;
-int g_brandUiFont = -1;
-int g_brandBodyFont = -1;
+int g_brandFont = -1;
 
-int loadBrandFont(const char* name, const char* file) {
-    const std::string path = std::string("./resources/fonts/") + file;
-    if (!brls::Application::loadFontFromFile(name, path)) return -1;
-    const int font = brls::Application::getFont(name);
+int loadBrandFont() {
+    const std::string path = "./resources/fonts/BarlowCondensed-700-normal.ttf";
+    if (!brls::Application::loadFontFromFile("compendium-barlow-condensed", path)) return -1;
+    const int font = brls::Application::getFont("compendium-barlow-condensed");
     auto* vg = brls::Application::getNVGContext();
     for (const auto& fallback : {brls::FONT_REGULAR, brls::FONT_SWITCH_ICONS,
                                  brls::FONT_MATERIAL_ICONS, brls::FONT_KOREAN_REGULAR,
@@ -247,26 +223,10 @@ int loadBrandFont(const char* name, const char* file) {
     return font;
 }
 
-int loadDefaultBodyFont() {
-    const std::string path = "./resources/fonts/Oswald-Regular.ttf";
-    if (!brls::Application::loadFontFromFile(brls::FONT_REGULAR, path))
-        return brls::Application::getDefaultFont();
-
-    const int font = brls::Application::getFont(brls::FONT_REGULAR);
-    auto* vg = brls::Application::getNVGContext();
-    for (const auto& fallback : {brls::FONT_SWITCH_ICONS, brls::FONT_MATERIAL_ICONS,
-                                 brls::FONT_KOREAN_REGULAR, brls::FONT_CHINESE_SIMPLIFIED}) {
-        const int fallbackFont = brls::Application::getFont(fallback);
-        if (fallbackFont >= 0 && fallbackFont != font)
-            nvgAddFallbackFontId(vg, font, fallbackFont);
-    }
-    return font;
-}
-
 class BrandLabel final : public brls::Label {
 public:
-    BrandLabel(int font, float size, NVGcolor color) {
-        this->font = font >= 0 ? font : brls::Application::getDefaultFont();
+    BrandLabel(float size, NVGcolor color) {
+        this->font = g_brandFont >= 0 ? g_brandFont : brls::Application::getDefaultFont();
         setFontSize(size);
         setTextColor(color);
         setSingleLine(true);
@@ -275,30 +235,25 @@ public:
 }  // namespace
 
 void loadBrandFonts() {
-    // Oswald is bundled under SIL OFL 1.1. Use static weights because NanoVG's
-    // font stash does not expose variable-font axis selection.
-    g_brandTitleFont = loadBrandFont("compendium-oswald-bold", "Oswald-Bold.ttf");
-    g_brandLabelFont = loadBrandFont("compendium-oswald-semibold", "Oswald-SemiBold.ttf");
-    g_brandUiFont = loadBrandFont("compendium-oswald-medium", "Oswald-Medium.ttf");
-    // Replace Borealis' regular face as well, so built-in controls and dialogs use
-    // Oswald instead of silently falling back to the original system typeface.
-    g_brandBodyFont = loadDefaultBodyFont();
+    // Match the current SantiBros build: Barlow Condensed for branded headings/UI,
+    // while descriptions and ordinary body copy retain Borealis' regular font.
+    g_brandFont = loadBrandFont();
 }
 
 brls::Label* brandTitle(const std::string& value, float size, NVGcolor color) {
-    auto* label = new BrandLabel(g_brandTitleFont, size, color);
+    auto* label = new BrandLabel(size, color);
     label->setText(value);
     return label;
 }
 
 brls::Label* brandLabel(const std::string& value, float size, NVGcolor color) {
-    auto* label = new BrandLabel(g_brandLabelFont, size, color);
+    auto* label = new BrandLabel(size, color);
     label->setText(value);
     return label;
 }
 
 brls::Label* brandUi(const std::string& value, float size, NVGcolor color) {
-    auto* label = new BrandLabel(g_brandUiFont, size, color);
+    auto* label = new BrandLabel(size, color);
     label->setText(value);
     return label;
 }
@@ -386,8 +341,8 @@ void PaperSeam::draw(NVGcontext* vg, float x, float y, float width, float height
         constexpr int segments = 48;
         const float lean = std::min(41.1f, height * 0.0605f);
         auto wave = [phase](float t) {
-            return std::sin(t * 12.5663706144f + phase) * 2.8f
-                 + std::sin(t * 25.1327412287f - phase * 0.65f) * 0.9f;
+            return std::sin(t * 12.5663706144f + phase) * 4.2f
+                 + std::sin(t * 25.1327412287f - phase * 0.65f) * 1.4f;
         };
         nvgMoveTo(vg, x + 2.0f + wave(0.0f), y);
         for (int i = 1; i <= segments; ++i) {
@@ -401,8 +356,8 @@ void PaperSeam::draw(NVGcontext* vg, float x, float y, float width, float height
     } else {
         constexpr int segments = 48;
         auto wave = [phase](float t) {
-            return std::sin(t * 12.5663706144f + phase) * 1.8f
-                 + std::sin(t * 25.1327412287f - phase * 0.65f) * 0.55f;
+            return std::sin(t * 12.5663706144f + phase) * 3.0f
+                 + std::sin(t * 25.1327412287f - phase * 0.65f) * 1.0f;
         };
         nvgMoveTo(vg, x, y + 2.0f + wave(0.0f));
         for (int i = 1; i <= segments; ++i) {
