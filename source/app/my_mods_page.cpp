@@ -30,15 +30,15 @@ MyModsPage::MyModsPage() : brls::Box(brls::Axis::ROW) {
     left->setMaxWidth(540);
     left->setShrink(0);
     left->setPadding(20, 14, 0, 16);
-    left->setLineRight(1);
-    left->setLineColor(ui::line());
+    left->setLineRight(0);
+    left->setBackgroundColor(ui::bg());
     auto* header = ui::hbox();
     header->setMargins(0, 28, 10, 6);  // right: lines up with the rows
     header->setLineBottom(2);
     header->setLineColor(ui::accent());
-    header->addView(ui::label("Load order", 22, ui::paper()));
+    header->addView(ui::brandTitle("LOAD ORDER", 26, ui::paper()));
     header->addView(ui::grow());
-    header->addView(ui::label("top of the list wins", 15, ui::muted()));
+    header->addView(ui::brandUi("TOP OF THE LIST WINS", 14, ui::muted()));
     left->addView(header);
 
     list_ = ui::vbox();
@@ -51,8 +51,9 @@ MyModsPage::MyModsPage() : brls::Box(brls::Axis::ROW) {
     pane_->setGrow(1);
     pane_->setPadding(24, 30, 20, 30);
     pane_->setBackgroundColor(ui::panelBg());
-    pane_->setLineLeft(2);
-    pane_->setLineColor(ui::accent());
+    pane_->setLineLeft(0);
+    paperSpine_ = new ui::PaperSeam();
+    auto* paperSpine = paperSpine_;
     sink_ = new ui::FocusSink();
     writeRuntimeLog("INFO", "MY_MODS_PAGE", "INSTALL_FLOW_CREATE_BEGIN");
     flow_ = std::make_unique<InstallFlow>(pane_, sink_);
@@ -70,6 +71,7 @@ MyModsPage::MyModsPage() : brls::Box(brls::Axis::ROW) {
     // Attach only after the panes, focus sink and install flow are fully initialized.
     writeRuntimeLog("INFO", "MY_MODS_PAGE", "ROOT_ATTACH_BEGIN");
     addView(left_);
+    addView(paperSpine);
     addView(pane_);
     addView(sink_);
     setGrow(1);
@@ -97,6 +99,7 @@ void MyModsPage::onLayout() {
     stackedLayout_ = stacked;
     setAxis(stacked ? brls::Axis::COLUMN : brls::Axis::ROW);
     if (stacked) {
+        if (paperSpine_) { paperSpine_->setWidth(brls::View::AUTO); paperSpine_->setHeight(12); }
         left_->setWidth(brls::View::AUTO);
         left_->setMinWidth(brls::View::AUTO);
         left_->setMaxWidth(brls::View::AUTO);
@@ -110,6 +113,7 @@ void MyModsPage::onLayout() {
         pane_->setGrow(1);
         pane_->setPadding(16, 20, 16, 20);
     } else {
+        if (paperSpine_) { paperSpine_->setWidth(12); paperSpine_->setHeight(brls::View::AUTO); }
         left_->setHeight(brls::View::AUTO);
         left_->setMinHeight(brls::View::AUTO);
         left_->setMaxHeight(brls::View::AUTO);
@@ -219,23 +223,71 @@ void MyModsPage::rebuild() {
     for (const auto* m : mods) {
         std::string id = m->id;
         auto* row = ui::focusRow();
-        ui::tappable(row);
-        row->addView(ui::label(std::to_string(n++), 15, ui::muted()));
-        auto* name = ui::label(m->name, 18, m->enabled ? ui::text() : ui::muted());
+        row->setHeight(66);
+        row->setMinHeight(66);
+        row->setBackgroundColor(ui::sidebarBg());
+        row->setLineLeft(4);
+        row->setLineColor(ui::accent());
+        ui::tappable(row, ui::Tap::SelectOnly);
+        row->addView(ui::brandUi(std::to_string(n++), 16, ui::muted()));
+        auto* name = ui::brandUi(m->name, 20, m->enabled ? ui::text() : ui::muted());
         name->setMarginLeft(14);
         name->setGrow(1);
         name->setShrink(1);
         row->addView(name);
         if (conflicted.count(id) && m->enabled) row->addView(ui::label(ui::icon::warning, 22, ui::warn()));
-        // On/off pill
-        auto* pill = ui::hbox();
+        // Touch controls mirror the controller's load-order and enable actions.
+        auto* moveUp = ui::focusRow();
+        moveUp->setJustifyContent(brls::JustifyContent::CENTER);
+        moveUp->setWidth(42);
+        moveUp->setHeight(36);
+        moveUp->setCornerRadius(6);
+        moveUp->setMarginLeft(8);
+        moveUp->setBackgroundColor(ui::accentDim());
+        moveUp->setLineBottom(2);
+        moveUp->setLineColor(ui::accent());
+        moveUp->addView(ui::brandLabel("↑", 21, ui::paper()));
+        ui::tappable(moveUp, ui::Tap::Act);
+        moveUp->registerClickAction([this, id](brls::View*) {
+            move(id, +1);
+            return true;
+        });
+        moveUp->updateActionHint(brls::BUTTON_A, "Move up");
+        row->addView(moveUp);
+
+        auto* moveDown = ui::focusRow();
+        moveDown->setJustifyContent(brls::JustifyContent::CENTER);
+        moveDown->setWidth(42);
+        moveDown->setHeight(36);
+        moveDown->setCornerRadius(6);
+        moveDown->setMarginLeft(4);
+        moveDown->setBackgroundColor(ui::accentDim());
+        moveDown->setLineBottom(2);
+        moveDown->setLineColor(ui::accent());
+        moveDown->addView(ui::brandLabel("↓", 21, ui::paper()));
+        ui::tappable(moveDown, ui::Tap::Act);
+        moveDown->registerClickAction([this, id](brls::View*) {
+            move(id, -1);
+            return true;
+        });
+        moveDown->updateActionHint(brls::BUTTON_A, "Move down");
+        row->addView(moveDown);
+
+        auto* pill = ui::focusRow();
         pill->setJustifyContent(brls::JustifyContent::CENTER);
-        pill->setWidth(64);
-        pill->setHeight(30);
-        pill->setCornerRadius(15);
-        pill->setMarginLeft(10);
+        pill->setWidth(76);
+        pill->setHeight(36);
+        pill->setCornerRadius(18);
+        pill->setMarginLeft(8);
         pill->setBackgroundColor(m->enabled ? ui::accent() : ui::line());
-        pill->addView(ui::label(m->enabled ? "On" : "Off", 15, m->enabled ? ui::paperInk() : ui::muted()));
+        pill->setLineBottom(2);
+        pill->setLineColor(m->enabled ? ui::paper() : ui::muted());
+        pill->addView(ui::brandLabel(m->enabled ? "ON" : "OFF", 16, m->enabled ? ui::paper() : ui::muted()));
+        ui::tappable(pill, ui::Tap::Act);
+        pill->registerClickAction([this, id](brls::View*) {
+            toggle(id);
+            return true;
+        });
         row->addView(pill);
 
         row->getFocusEvent()->subscribe([this, id, row](brls::View*) {
@@ -363,7 +415,15 @@ void MyModsPage::showDetails(const std::string& id) {
         return true;
     });
 
-    content->addView(ui::label(m->name, 26, ui::text()));
+    auto* profileCard = ui::vbox();
+    profileCard->setPadding(14, 16, 14, 16);
+    profileCard->setBackgroundColor(ui::sidebarBg());
+    profileCard->setCornerRadius(4);
+    profileCard->setLineLeft(4);
+    profileCard->setLineColor(ui::accent());
+    content->addView(profileCard);
+    profileCard->addView(ui::brandLabel("MOD INFORMATION", 16, ui::accent()));
+    profileCard->addView(ui::brandTitle(m->name, 30, ui::text()));
     size_t count = m->cpkFiles.size() + m->sdFiles.size();
     std::string what = m->bundles.empty() ? std::to_string(count) + (count == 1 ? " file" : " files")
                                           : std::to_string(m->bundles.size()) + (m->bundles.size() == 1 ? " CPK" : " CPKs") +
@@ -371,8 +431,8 @@ void MyModsPage::showDetails(const std::string& id) {
     std::string meta = (m->author.empty() ? "" : "by " + m->author + " · ") + (m->format.empty() ? "" : m->format + " · ") + what +
                        " · " + (m->enabled ? "on" : "off");
     auto* metaL = ui::label(meta, 16, ui::muted(), false);
-    metaL->setMargins(4, 0, 16, 0);
-    content->addView(metaL);
+    metaL->setMargins(5, 0, 0, 0);
+    profileCard->addView(metaL);
 
     auto addNote = [content](const std::string& text, NVGcolor color, NVGcolor bg) {
         auto* box = ui::hbox();
@@ -442,9 +502,16 @@ void MyModsPage::showDetails(const std::string& id) {
         for (const auto& v : m->variants) info += " " + v + ";";
         info.pop_back();
     }
+    auto* installInfo = ui::vbox();
+    installInfo->setPadding(12, 14, 12, 14);
+    installInfo->setBackgroundColor(ui::rowBg());
+    installInfo->setCornerRadius(3);
+    installInfo->setMarginTop(10);
+    installInfo->addView(ui::brandLabel("INSTALLATION", 16, ui::accent()));
     auto* infoL = ui::label(info, 16, ui::muted(), false);
-    infoL->setMarginTop(8);
-    content->addView(infoL);
+    infoL->setMarginTop(6);
+    installInfo->addView(infoL);
+    content->addView(installInfo);
     showModPage(*m, content);
 }
 
@@ -458,7 +525,7 @@ void MyModsPage::showModPage(const mm::ModRecord& m, brls::Box* content) {
     summary.author = m.author;
     summary.profileUrl = m.profileUrl;
 
-    auto* heading = ui::label(std::string("About this mod · ") + std::string("GameBanana"), 16, ui::muted());
+    auto* heading = ui::brandLabel("ONLINE MOD PAGE · GAMEBANANA", 17, ui::accent());
     heading->setMargins(22, 0, 8, 0);
     content->addView(heading);
     auto* body = ui::vbox();

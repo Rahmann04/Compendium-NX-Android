@@ -29,13 +29,15 @@ void BackgroundParticles::animate() {
 void BackgroundParticles::draw(NVGcontext* vg, float x, float y, float width, float height,
                                brls::Style, brls::FrameContext*) {
     if (width <= 0 || height <= 0) return;
+    // Larger, softly glowing specks remain visible on phone-sized screens without
+    // turning the background into visual noise.
     static constexpr float p[][3] = {
-        {0.04f,0.13f,1.0f},{0.12f,0.31f,1.5f},{0.19f,0.08f,1.0f},{0.25f,0.72f,1.2f},
-        {0.32f,0.19f,1.8f},{0.39f,0.88f,1.0f},{0.46f,0.42f,1.4f},{0.53f,0.12f,1.0f},
-        {0.59f,0.77f,1.7f},{0.66f,0.29f,1.0f},{0.72f,0.91f,1.2f},{0.79f,0.17f,1.6f},
-        {0.86f,0.59f,1.0f},{0.93f,0.34f,1.8f},{0.08f,0.86f,1.3f},{0.17f,0.53f,1.0f},
-        {0.28f,0.94f,1.5f},{0.36f,0.56f,1.0f},{0.48f,0.96f,1.2f},{0.57f,0.57f,1.8f},
-        {0.69f,0.04f,1.0f},{0.76f,0.48f,1.4f},{0.88f,0.83f,1.1f},{0.97f,0.08f,1.5f}
+        {0.04f,0.13f,2.4f},{0.12f,0.31f,3.0f},{0.19f,0.08f,2.2f},{0.25f,0.72f,2.7f},
+        {0.32f,0.19f,3.6f},{0.39f,0.88f,2.3f},{0.46f,0.42f,3.1f},{0.53f,0.12f,2.2f},
+        {0.59f,0.77f,3.5f},{0.66f,0.29f,2.4f},{0.72f,0.91f,2.8f},{0.79f,0.17f,3.3f},
+        {0.86f,0.59f,2.3f},{0.93f,0.34f,3.6f},{0.08f,0.86f,2.9f},{0.17f,0.53f,2.3f},
+        {0.28f,0.94f,3.1f},{0.36f,0.56f,2.4f},{0.48f,0.96f,2.8f},{0.57f,0.57f,3.6f},
+        {0.69f,0.04f,2.2f},{0.76f,0.48f,3.1f},{0.88f,0.83f,2.6f},{0.97f,0.08f,3.2f}
     };
     const float t=phase_.getValue();
     nvgSave(vg);
@@ -43,15 +45,15 @@ void BackgroundParticles::draw(NVGcontext* vg, float x, float y, float width, fl
         const float px=std::fmod(p[i][0]+t*0.018f,1.0f);
         const float py=p[i][1]+std::sin(t*6.2831853f+float(i)*1.37f)*0.006f;
         const float tw=0.35f+0.65f*(0.5f+0.5f*std::sin(t*12.56637f+float(i)*2.11f));
-        const auto a=static_cast<unsigned char>(42.0f*tw);
+        const auto a=static_cast<unsigned char>(58.0f*tw);
         const float sx=x+px*width, sy=y+py*height;
         nvgBeginPath(vg); nvgCircle(vg,sx,sy,p[i][2]);
         nvgFillColor(vg,nvgRGBA(255,255,255,a)); nvgFill(vg);
-        if (i%5==0) {
-            nvgBeginPath(vg); nvgMoveTo(vg,sx-3,sy); nvgLineTo(vg,sx+3,sy);
-            nvgMoveTo(vg,sx,sy-3); nvgLineTo(vg,sx,sy+3);
-            nvgStrokeColor(vg,nvgRGBA(255,255,255,static_cast<unsigned char>(a*0.7f)));
-            nvgStrokeWidth(vg,0.7f); nvgStroke(vg);
+        if (i%4==0) {
+            nvgBeginPath(vg); nvgMoveTo(vg,sx-5,sy); nvgLineTo(vg,sx+5,sy);
+            nvgMoveTo(vg,sx,sy-5); nvgLineTo(vg,sx,sy+5);
+            nvgStrokeColor(vg,nvgRGBA(255,255,255,static_cast<unsigned char>(a*0.75f)));
+            nvgStrokeWidth(vg,1.1f); nvgStroke(vg);
         }
     }
     nvgRestore(vg);
@@ -186,6 +188,73 @@ brls::Label* brandUi(const std::string& value, float size, NVGcolor color) {
 }
 
 
+PaperSeam::PaperSeam() : brls::Box(brls::Axis::COLUMN) {
+    setFocusable(false);
+    setHideHighlight(true);
+    setBackgroundColor(nvgRGBA(0, 0, 0, 0));
+    setWidth(12);
+    setShrink(0);
+}
+
+void PaperSeam::draw(NVGcontext* vg, float x, float y, float width, float height,
+                     brls::Style style, brls::FrameContext* ctx) {
+    if (width <= 0.0f || height <= 0.0f) return;
+    nvgSave(vg);
+    nvgBeginPath(vg);
+    if (height >= width) {
+        nvgMoveTo(vg, x + 3, y);
+        for (int i = 1; i <= 16; ++i) {
+            const float py = y + height * static_cast<float>(i) / 16.0f;
+            nvgLineTo(vg, x + 2 + ((i % 3) == 0 ? 2 : (i % 2)), py);
+        }
+        for (int i = 16; i >= 0; --i) {
+            const float py = y + height * static_cast<float>(i) / 16.0f;
+            nvgLineTo(vg, x + width - 2 - ((i % 3) == 0 ? 2 : (i % 2)), py);
+        }
+    } else {
+        nvgMoveTo(vg, x, y + 3);
+        for (int i = 1; i <= 20; ++i) {
+            const float px = x + width * static_cast<float>(i) / 20.0f;
+            nvgLineTo(vg, px, y + 2 + ((i % 3) == 0 ? 2 : (i % 2)));
+        }
+        for (int i = 20; i >= 0; --i) {
+            const float px = x + width * static_cast<float>(i) / 20.0f;
+            nvgLineTo(vg, px, y + height - 2 - ((i % 3) == 0 ? 2 : (i % 2)));
+        }
+    }
+    nvgClosePath(vg);
+    nvgFillColor(vg, paper());
+    nvgFill(vg);
+
+    if (height >= width) {
+        for (float py = y + 34; py < y + height - 18; py += 118) {
+            nvgBeginPath(vg);
+            nvgMoveTo(vg, x + 3, py);
+            nvgLineTo(vg, x + width - 3, py + 5);
+            nvgStrokeColor(vg, accentDim());
+            nvgStrokeWidth(vg, 1.5f);
+            nvgStroke(vg);
+        }
+    } else {
+        for (float px = x + 70; px < x + width - 30; px += 190) {
+            nvgBeginPath(vg);
+            nvgMoveTo(vg, px, y + 3);
+            nvgLineTo(vg, px + 7, y + height - 3);
+            nvgStrokeColor(vg, accentDim());
+            nvgStrokeWidth(vg, 1.5f);
+            nvgStroke(vg);
+        }
+    }
+    nvgBeginPath(vg);
+    nvgMoveTo(vg, height >= width ? x + width - 2 : x, height >= width ? y : y + height - 2);
+    nvgLineTo(vg, height >= width ? x + width - 2 : x + width, height >= width ? y + height : y + height - 2);
+    nvgStrokeColor(vg, nvgRGBA(0, 0, 0, 90));
+    nvgStrokeWidth(vg, 0.8f);
+    nvgStroke(vg);
+    nvgRestore(vg);
+    brls::Box::draw(vg, x, y, width, height, style, ctx);
+}
+
 void applyTheme() {
     auto& theme = brls::Theme::getDarkTheme();
     theme.addColor("brls/clear", bg());
@@ -212,7 +281,7 @@ void applyTheme() {
     theme.addColor("brls/button/default_disabled_background", panelBg());
     theme.addColor("brls/button/default_enabled_text", text());
     theme.addColor("brls/button/default_disabled_text", muted());
-    theme.addColor("brls/button/highlight_enabled_text", accent());
+    theme.addColor("brls/button/highlight_enabled_text", paper());
     theme.addColor("brls/button/highlight_disabled_text", muted());
     theme.addColor("brls/button/enabled_border_color", accent());
     theme.addColor("brls/button/disabled_border_color", line());
@@ -221,7 +290,7 @@ void applyTheme() {
     theme.addColor("brls/slider/pointer_border_color", accent());
     theme.addColor("brls/slider/line_filled", accent());
     theme.addColor("brls/slider/line_empty", line());
-    theme.addColor("brls/spinner/bar_color", nvgRGBA(0xf0, 0xeb, 0xdf, 80));
+    theme.addColor("brls/spinner/bar_color", nvgRGBA(0xff, 0xff, 0xff, 80));
 }
 
 FocusSink::FocusSink() {
@@ -325,7 +394,7 @@ void tappable(brls::View* view, Tap mode) {
                 break;
             case brls::GestureState::END: {
                 *tracking = false;
-                bool act = mode == Tap::Act || *wasFocused;
+                bool act = mode == Tap::Act || (mode == Tap::SelectThenAct && *wasFocused);
                 brls::Application::giveFocus(view);
                 if (!act) {
                     *sound = brls::SOUND_FOCUS_CHANGE;

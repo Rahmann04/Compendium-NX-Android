@@ -89,7 +89,6 @@ Sidebar::Sidebar() : brls::Box(brls::Axis::ROW) {
         {Page::Home, {ui::icon::home, "HOME"}},
         {Page::Browse, {ui::icon::browse, "BROWSE"}},
         {Page::Search, {ui::icon::search, "SEARCH"}},
-        {Page::AddMods, {ui::icon::add, "ADD"}},
         {Page::MyMods, {ui::icon::myMods, "MY MODS"}},
         {Page::Settings, {ui::icon::settings, "SETTINGS"}},
     };

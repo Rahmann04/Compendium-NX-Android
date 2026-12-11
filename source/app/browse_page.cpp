@@ -17,6 +17,21 @@ using mm::gb::ModFile;
 class BrowseScrollFrame : public brls::ScrollingFrame {
 public:
     std::function<void()> onScroll;
+    std::function<brls::View*()> focusTarget;
+
+    brls::View* getDefaultFocus() override {
+        // CENTERED scrolling otherwise asks the content for its first focusable row.
+        // Prefer the current descendant, or the remembered selection if focus temporarily
+        // rests on the scrolling frame at the old end of the list during pagination.
+        auto* current = brls::Application::getCurrentFocus();
+        for (auto* view = current; view; view = view->getParent())
+            if (view == contentView) return current;
+
+        if (focusTarget) {
+            if (auto* target = focusTarget()) return target;
+        }
+        return brls::ScrollingFrame::getDefaultFocus();
+    }
 
     void draw(NVGcontext* vg, float x, float y, float width, float height,
               brls::Style style, brls::FrameContext* ctx) override {
@@ -33,28 +48,33 @@ public:
         setAxis(brls::Axis::ROW);
         setAlignItems(brls::AlignItems::CENTER);
         setFocusable(true);
-        setPadding(8, 10, 8, 10);
-        setHeight(74);
-        setCornerRadius(4);
-        setHighlightCornerRadius(6);
+        setPadding(9, 12, 9, 12);
+        setHeight(68);
+        setMinHeight(68);
+        setShrink(0);  // preserve fixed row height as the detached list grows
+        setCornerRadius(2);
+        setHighlightCornerRadius(4);
+        setBackgroundColor(ui::sidebarBg());
+        setLineLeft(4);
+        setLineColor(ui::accent());
         setLineBottom(1);
-        setLineColor(ui::line());
-        ui::tappable(this);
+        ui::tappable(this, ui::Tap::SelectOnly);
 
         thumb = new brls::Image();
-        thumb->setDimensions(96, 54);
-        thumb->setCornerRadius(4);
+        thumb->setDimensions(48, 48);
+        thumb->setCornerRadius(24);
         thumb->setBackgroundColor(ui::thumbBg());
         thumb->setScalingType(brls::ImageScalingType::FILL);
         addView(thumb);
 
         // Fixed width: labels measured while the pane was re-laying out kept stale ellipses.
         auto* text = ui::vbox();
-        text->setWidth(264);
-        text->setMarginLeft(14);
+        text->setGrow(1);
+        text->setMinWidth(0);
+        text->setMarginLeft(12);
         textBox = text;
-        name = ui::label("", 18, ui::text());
-        meta = ui::label("", 14, ui::muted());
+        name = ui::brandUi("", 19, ui::text());
+        meta = ui::brandUi("", 14, ui::muted());
         meta->setMarginTop(4);
         text->addView(name);
         text->addView(meta);
@@ -78,12 +98,12 @@ public:
 
         const float width = getWidth();
         if (width <= 0.0f) return;
-        const float targetThumbWidth = width < 420.0f ? 72.0f : 96.0f;
+        const float targetThumbWidth = 48.0f;
         if (targetThumbWidth != thumbWidth) {
             thumbWidth = targetThumbWidth;
             thumb->setDimensions(thumbWidth, thumbWidth * 0.5625f);
         }
-        const float target = std::max(100.0f, width - thumbWidth - 70.0f);
+        const float target = std::max(80.0f, width - thumbWidth - 56.0f);
         if (target > textWidth + 1.0f || target < textWidth - 1.0f) {
             textWidth = target;
             textBox->setWidth(textWidth);
@@ -96,7 +116,7 @@ public:
     brls::Label* status = nullptr;
     brls::Box* textBox = nullptr;
     float textWidth = 264.0f;
-    float thumbWidth = 96.0f;
+    float thumbWidth = 48.0f;
     int row = -1;
     int64_t modId = 0;
     std::string sourceKey;
@@ -140,8 +160,8 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
     left->setMaxWidth(540);
     left->setShrink(0);
     left->setPadding(20, 6, 0, 10);
-    left->setLineRight(1);
-    left->setLineColor(ui::line());
+    left->setLineRight(0);
+    left->setBackgroundColor(ui::bg());
 
     // Source switch (Browse only): Switch mods / PC mods, changed with L and R.
     if (!searchMode_) {
@@ -173,9 +193,9 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
     header->setLineColor(ui::accent());
     // The title takes the free space itself; a separate spacer left it measured too narrow.
     // Fixed widths: a label whose text changes after layout keeps its first measurement.
-    title_ = ui::label("", 23, ui::paper());
+    title_ = ui::brandTitle("", 26, ui::paper());
     title_->setWidthPercentage(72);
-    count_ = ui::label("", 15, ui::muted());
+    count_ = ui::brandUi("", 15, ui::muted());
     count_->setWidthPercentage(28);
     count_->setHorizontalAlign(brls::HorizontalAlign::RIGHT);
     header->addView(title_);
@@ -211,6 +231,7 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
     auto* browseScroll = new BrowseScrollFrame();
     scroll_ = browseScroll;
     browseScroll->onScroll = [this] { onListScrolled(); };
+    browseScroll->focusTarget = [this] { return rowFocus(); };
     scroll_->setGrow(1);
     scroll_->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);  // keep the highlighted mod mid-screen
     scroll_->setContentView(list_);
@@ -220,8 +241,9 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
     pane_->setGrow(1);
     pane_->setPadding(24, 30, 20, 30);
     pane_->setBackgroundColor(ui::panelBg());
-    pane_->setLineLeft(2);
-    pane_->setLineColor(ui::accent());
+    pane_->setLineLeft(0);
+    paperSpine_ = new ui::PaperSeam();
+    auto* paperSpine = paperSpine_;
     sink_ = new ui::FocusSink();
     setGrow(1);
     writeRuntimeLog("INFO", "BROWSE_PAGE", "INSTALL_FLOW_CREATE_BEGIN");
@@ -265,6 +287,7 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
     // Attach the completed view tree only after all page members and callbacks exist.
     writeRuntimeLog("INFO", "BROWSE_PAGE", "ROOT_ATTACH_BEGIN");
     addView(left_);
+    addView(paperSpine);
     addView(pane_);
     addView(sink_);
     writeRuntimeLog("INFO", "BROWSE_PAGE", "ROOT_ATTACH_SUCCESS");
@@ -354,6 +377,7 @@ void BrowsePage::onLayout() {
     stackedLayout_ = stacked;
     setAxis(stacked ? brls::Axis::COLUMN : brls::Axis::ROW);
     if (stacked) {
+        if (paperSpine_) { paperSpine_->setWidth(brls::View::AUTO); paperSpine_->setHeight(12); }
         left_->setWidth(brls::View::AUTO);
         left_->setMinWidth(brls::View::AUTO);
         left_->setMaxWidth(brls::View::AUTO);
@@ -367,6 +391,7 @@ void BrowsePage::onLayout() {
         pane_->setGrow(1);
         pane_->setPadding(16, 20, 16, 20);
     } else {
+        if (paperSpine_) { paperSpine_->setWidth(12); paperSpine_->setHeight(brls::View::AUTO); }
         left_->setHeight(brls::View::AUTO);
         left_->setMinHeight(brls::View::AUTO);
         left_->setMaxHeight(brls::View::AUTO);
@@ -506,7 +531,8 @@ void BrowsePage::loadMore() {
             listEmpty_->setVisibility(brls::Visibility::GONE);
             appendRows(firstNew);
             // The ScrollingFrame content is detached from the normal view tree.
-            // Recalculate its content bounds after a batch of rows is appended.
+            // Recalculate row geometry and the frame's content bounds as one batch.
+            list_->invalidate();
             scroll_->invalidate();
             if (wasEmpty && !empty) {
                 focusedRow_ = 0;
@@ -692,23 +718,39 @@ void BrowsePage::showPreview(int row) {
         return true;
     });
 
+    auto* heroFrame = ui::vbox();
+    heroFrame->setPadding(4, 4, 4, 4);
+    heroFrame->setBackgroundColor(ui::accentDim());
+    heroFrame->setCornerRadius(5);
+    heroFrame->setMarginBottom(10);
+    content->addView(heroFrame);
     auto* hero = new brls::Image();
-    hero->setHeight(300);
-    hero->setCornerRadius(6);
+    hero->setHeight(260);
+    hero->setCornerRadius(3);
     hero->setBackgroundColor(ui::thumbBg());
     hero->setScalingType(brls::ImageScalingType::FILL);
     hero->setClipsToBounds(true);
-    content->addView(hero);
+    heroFrame->addView(hero);
     auto alive = alive_;
     auto key = summary.sourceKey;
     // Only for this preview, while it's on screen (it may be rebuilt for the same mod).
     auto wanted = [alive, token] { return *alive && *token; };
     AppState::get().loadImage(hero, summary.thumbnailUrl, wanted);
 
+    auto* profileCard = ui::vbox();
+    profileCard->setPadding(14, 16, 14, 16);
+    profileCard->setBackgroundColor(ui::sidebarBg());
+    profileCard->setCornerRadius(4);
+    profileCard->setLineLeft(4);
+    profileCard->setLineColor(ui::accent());
+    profileCard->setMarginTop(6);
+    content->addView(profileCard);
+    profileCard->addView(ui::brandLabel("MOD PROFILE", 16, ui::accent()));
+
     auto* titleRow = ui::hbox();
-    titleRow->setMarginTop(16);
+    titleRow->setMarginTop(5);
     titleRow->setMinHeight(38);
-    auto* name = ui::label(summary.name, 26, ui::text());
+    auto* name = ui::brandTitle(summary.name, 30, ui::text());
     name->setShrink(1);
     titleRow->addView(name);
     titleRow->addView(ui::grow());
@@ -718,10 +760,50 @@ void BrowsePage::showPreview(int row) {
         likes->setMarginLeft(12);
         titleRow->addView(likes);
     }
-    content->addView(titleRow);
-    auto* meta = ui::label("by " + summary.author + " · " + summary.category, 16, ui::muted());
+    profileCard->addView(titleRow);
+    auto* meta = ui::brandUi("by " + summary.author + " · " + summary.category, 17, ui::muted());
     meta->setMarginTop(6);
-    content->addView(meta);
+    profileCard->addView(meta);
+
+    // Touchscreen actions are explicit controls: install follows the same file-picker
+    // flow as controller A, while Back returns focus to the selected mod in the list.
+    auto* actions = ui::hbox();
+    actions->setMarginTop(18);
+    actions->setMarginBottom(10);
+
+    auto* installAction = ui::focusRow();
+    installAction->setGrow(1);
+    installAction->setHeight(48);
+    installAction->setPadding(10, 14, 10, 14);
+    installAction->setBackgroundColor(ui::accent());
+    ui::tappable(installAction, ui::Tap::Act);
+    installAction->addView(ui::brandLabel(ui::icon::add, 22, ui::paper()));
+    auto* installLabel = ui::brandTitle("INSTALL", 19, ui::paper());
+    installLabel->setMarginLeft(10);
+    installAction->addView(installLabel);
+    installAction->registerClickAction([this](brls::View*) {
+        onRowClicked(focusedRow_);
+        return true;
+    });
+    actions->addView(installAction);
+
+    auto* backAction = ui::focusRow();
+    backAction->setGrow(1);
+    backAction->setHeight(48);
+    backAction->setMarginLeft(10);
+    backAction->setPadding(10, 14, 10, 14);
+    backAction->setBackgroundColor(ui::rowBg());
+    ui::tappable(backAction, ui::Tap::Act);
+    backAction->addView(ui::brandLabel("‹", 24, ui::text()));
+    auto* backLabel = ui::brandTitle("BACK", 19, ui::text());
+    backLabel->setMarginLeft(10);
+    backAction->addView(backLabel);
+    backAction->registerClickAction([this](brls::View*) {
+        ui::tryFocus(rowFocus());
+        return true;
+    });
+    actions->addView(backAction);
+    content->addView(actions);
 
     auto* body = ui::vbox();
     body->setMarginTop(14);
@@ -740,10 +822,20 @@ void BrowsePage::showPreview(int row) {
         if (!d.screenshotUrls.empty()) st.loadImage(hero, d.screenshotUrls[0], wanted);
         (void)rowWanted;
 
+        body->addView(ui::brandLabel("INSTALL DETAILS", 17, ui::accent()));
         auto line = [body](const std::string& text, NVGcolor color) {
-            auto* l = ui::label(text, 16, color);
-            l->setMarginBottom(6);
-            body->addView(l);
+            auto* card = ui::hbox();
+            card->setPadding(9, 11, 9, 11);
+            card->setBackgroundColor(ui::rowBg());
+            card->setCornerRadius(3);
+            card->setLineLeft(3);
+            card->setLineColor(color);
+            card->setMarginBottom(7);
+            auto* l = ui::label(text, 16, color, false);
+            l->setGrow(1);
+            l->setShrink(1);
+            card->addView(l);
+            body->addView(card);
         };
         if (st.snapshot().installedKeys.count(key)) line(std::string(ui::icon::check) + "  Installed", ui::ok());
         if (d.summary.gameId && d.summary.gameId == mm::gameInfo(game).gamebananaPcId)

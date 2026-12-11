@@ -272,6 +272,14 @@ void AddModsPage::rebuild() {
     importRow->updateActionHint(brls::BUTTON_A, "Choose file");
     list_->addView(importRow);
     first = importRow;
+    clearPane();
+    pane_->addView(ui::label("Import from Storage", 26, ui::paper()));
+    auto* importDescription = ui::label("Choose a mod archive from your device storage. Supported formats: .zip, .7z, .rar and .cpk.", 17, ui::muted(), false);
+    importDescription->setMarginTop(14);
+    pane_->addView(importDescription);
+    importRow->registerAction("Back", brls::BUTTON_B, [this](brls::View*) { brls::Application::giveFocus(importRow); return true; });
+    if (hadFocus) brls::Application::giveFocus(importRow);
+    return;
 #endif
     writeRuntimeLog("INFO", "ADD_MODS_PAGE", "INBOX_SCAN_BEGIN");
     auto files = inboxFiles();

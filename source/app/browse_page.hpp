@@ -80,6 +80,7 @@ private:
     brls::ScrollingFrame* scroll_ = nullptr;
     brls::Box* list_ = nullptr;
     brls::Box* pane_ = nullptr;  // right side: preview or the install flow
+    brls::Box* paperSpine_ = nullptr;
     brls::Box* listEmpty_ = nullptr;
     brls::Box* newSearch_ = nullptr;  // search results: a row to search again
     std::unique_ptr<InstallFlow> flow_;

@@ -351,7 +351,7 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     addAction(ui::icon::browse, "Browse mods", "Explore the GameBanana mod library", [this] {
         if (onNavigate) onNavigate(Page::Browse);
     });
-    addAction(ui::icon::add, "Add mods", "Import an archive or install from a link", [this] {
+    addAction(ui::icon::add, "Import from Storage", "Import a mod archive from your device storage", [this] {
         if (onNavigate) onNavigate(Page::AddMods);
     });
     addAction(ui::icon::myMods, "My mods", "Manage enabled mods and load order", [this] {
