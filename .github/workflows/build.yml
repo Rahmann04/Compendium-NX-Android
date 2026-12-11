@@ -45,44 +45,23 @@ jobs:
           import re
 
           gradle = Path("library/borealis/android-project/app/build.gradle")
-          manifest = Path("library/borealis/android-project/app/src/main/AndroidManifest.xml")
+          text = gradle.read_text()
 
-          gradle_text = gradle.read_text()
-          manifest_text = manifest.read_text()
+          code_matches = re.findall(r'(?m)^\s*versionCode\s+(\d+)\s*$', text)
+          if code_matches != ["2"]:
+              raise SystemExit(f"Unexpected Android versionCode: {code_matches}; expected 2")
 
-          gradle_text, code_count = re.subn(
-              r'(?m)^(\s*versionCode\s+)\d+(\s*(?://.*)?$)',
-              r'\g<1>2\g<2>',
-              gradle_text,
-          )
-          gradle_text, name_count = re.subn(
+          text, name_count = re.subn(
               r'(?m)^(\s*versionName\s+)"[^"]+"(\s*(?://.*)?$)',
               r'\g<1>"1.0.2"\g<2>',
-              gradle_text,
+              text,
           )
-          manifest_text, manifest_code_count = re.subn(
-              r'android:versionCode="\d+"',
-              'android:versionCode="2"',
-              manifest_text,
-          )
-          manifest_text, manifest_name_count = re.subn(
-              r'android:versionName="[^"]+"',
-              'android:versionName="1.0.2"',
-              manifest_text,
-          )
+          if name_count != 1:
+              raise SystemExit(f"Expected one Gradle versionName, found {name_count}")
 
-          if (code_count, name_count, manifest_code_count, manifest_name_count) != (1, 1, 1, 1):
-              raise SystemExit(
-                  "Unexpected Android version metadata layout: "
-                  f"Gradle versionCode={code_count}, versionName={name_count}; "
-                  f"Manifest versionCode={manifest_code_count}, versionName={manifest_name_count}"
-              )
-
-          gradle.write_text(gradle_text)
-          manifest.write_text(manifest_text)
-          print("Android Gradle and Manifest versions synchronized to 1.0.2 (versionCode 2).")
+          gradle.write_text(text)
+          print("Android APK version synchronized: versionName=1.0.2, versionCode=2.")
           PY
-
 
       - name: Install host build tools
         run: |
