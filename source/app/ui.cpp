@@ -484,7 +484,9 @@ void ProgressBar::setProgress(float fraction) {
 }
 
 brls::Label* label(const std::string& text, float size, NVGcolor color, bool singleLine) {
-    auto* l = new BrandLabel(g_brandBodyFont, size, color);
+    // General-purpose/body labels keep Borealis' regular font; Barlow is reserved for brand labels.
+    auto* l = new brls::Label();
+    l->setFontSize(size);
     l->setTextColor(color);
     l->setSingleLine(singleLine);
     if (!singleLine) l->setIsWrapping(true);
