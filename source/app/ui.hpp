@@ -35,6 +35,18 @@ brls::Label* brandLabel(const std::string& text, float size, NVGcolor color);
 brls::Label* brandUi(const std::string& text, float size, NVGcolor color);
 
  // Short paper-sheet wipe used only as a visual page transition. It never owns focus.
+class BackgroundParticles : public brls::View {
+public:
+    BackgroundParticles();
+    ~BackgroundParticles() override;
+    brls::View* hitTest(brls::Point point) override;
+    void draw(NVGcontext* vg, float x, float y, float width, float height,
+              brls::Style style, brls::FrameContext* ctx) override;
+private:
+    brls::Animatable phase_{0.0f};
+    void animate();
+};
+
 class PaperTransition : public brls::View {
 public:
     PaperTransition();

@@ -40,30 +40,56 @@ void launchP5R() {
 }
 #endif
 
+class BrandStatCard final : public brls::Box {
+public:
+    BrandStatCard() : brls::Box(brls::Axis::COLUMN) { setBackgroundColor(nvgRGBA(0,0,0,0)); setPadding(14,16,14,16); }
+    void draw(NVGcontext* vg,float x,float y,float w,float h,brls::Style s,brls::FrameContext* ctx) override {
+        nvgSave(vg); nvgBeginPath(vg); nvgMoveTo(vg,x+8,y); nvgLineTo(vg,x+w,y);
+        nvgLineTo(vg,x+w-12,y+h); nvgLineTo(vg,x,y+h); nvgClosePath(vg);
+        nvgFillColor(vg,ui::panelBg()); nvgFill(vg);
+        nvgBeginPath(vg); nvgMoveTo(vg,x+8,y); nvgLineTo(vg,x+w*0.48f,y);
+        nvgLineTo(vg,x+w*0.40f,y+4); nvgLineTo(vg,x,y+4); nvgClosePath(vg);
+        nvgFillColor(vg,ui::accent()); nvgFill(vg);
+        nvgBeginPath(vg); nvgMoveTo(vg,x+w-36,y+1); nvgLineTo(vg,x+w-8,y+1);
+        nvgLineTo(vg,x+w-18,y+h-1); nvgLineTo(vg,x+w-46,y+h-1); nvgClosePath(vg);
+        nvgFillColor(vg,ui::accentDim()); nvgFill(vg); nvgRestore(vg);
+        brls::Box::draw(vg,x,y,w,h,s,ctx);
+    }
+};
+class BrandPaperPlate final : public brls::Box {
+public:
+    BrandPaperPlate() : brls::Box(brls::Axis::COLUMN) { setBackgroundColor(nvgRGBA(0,0,0,0)); setPadding(5,13,5,13); }
+    void draw(NVGcontext* vg,float x,float y,float w,float h,brls::Style s,brls::FrameContext* ctx) override {
+        nvgSave(vg); nvgBeginPath(vg); nvgMoveTo(vg,x,y); nvgLineTo(vg,x+w,y);
+        nvgLineTo(vg,x+w-10,y+h); nvgLineTo(vg,x+7,y+h); nvgClosePath(vg);
+        nvgFillColor(vg,ui::paper()); nvgFill(vg);
+        nvgBeginPath(vg); nvgMoveTo(vg,x+w-18,y); nvgLineTo(vg,x+w,y);
+        nvgLineTo(vg,x+w-10,y+h); nvgLineTo(vg,x+w-28,y+h); nvgClosePath(vg);
+        nvgFillColor(vg,ui::accent()); nvgFill(vg); nvgRestore(vg);
+        brls::Box::draw(vg,x,y,w,h,s,ctx);
+    }
+};
 brls::Box* statCard(const std::string& label, const std::string& value, const std::string& detail,
                     brls::Label** valueOut) {
     writeRuntimeLog("INFO", "HOME_PAGE_STATS", "CARD_CREATE_BEGIN");
-    auto* card = ui::vbox();
+    auto* card = new BrandStatCard();
     writeRuntimeLog("INFO", "HOME_PAGE_STATS", "CARD_BOX_CREATED");
     card->setGrow(1);
     card->setMinWidth(0);
-    card->setPadding(14, 16, 14, 16);
-    card->setBackgroundColor(ui::panelBg());
-    card->setLineTop(2);
-    card->setLineColor(ui::accent());
+    card->setMinHeight(104);
     writeRuntimeLog("INFO", "HOME_PAGE_STATS", "CARD_STYLE_READY");
 
-    auto* heading = ui::label(label, 13, ui::muted());
+    auto* heading = ui::brandLabel(label, 14, ui::paper());
     heading->setWidthPercentage(100);
     card->addView(heading);
 
-    auto* number = ui::label(value, 25, ui::paper());
+    auto* number = ui::brandTitle(value, 32, ui::paper());
     number->setWidthPercentage(100);
     number->setMarginTop(5);
     card->addView(number);
     if (valueOut) *valueOut = number;
 
-    auto* caption = ui::label(detail, 13, ui::muted());
+    auto* caption = ui::brandUi(detail, 14, ui::muted());
     caption->setWidthPercentage(100);
     caption->setMarginTop(2);
     card->addView(caption);
@@ -108,7 +134,7 @@ public:
         for (float py = y + 9; py < y + height - 6; py += 11)
             for (float px = x + width * 0.84f; px < x + width - 5; px += 11)
                 nvgCircle(vg, px, py, 1.35f);
-        nvgFillColor(vg, nvgRGBA(255, 255, 255, 92));
+        nvgFillColor(vg, nvgRGBA(255, 255, 255, 150));
         nvgFill(vg);
         nvgRestore(vg);
         brls::Box::draw(vg, x, y, width, height, style, ctx);
@@ -172,8 +198,12 @@ public:
         nvgLineTo(vg, x + width - 9, y + height);
         nvgLineTo(vg, x, y + height);
         nvgClosePath(vg);
-        nvgFillColor(vg, ui::rowBg());
-        nvgFill(vg);
+        nvgFillColor(vg, ui::rowBg()); nvgFill(vg);
+        nvgBeginPath(vg); nvgMoveTo(vg,x+width-44,y); nvgLineTo(vg,x+width,y);
+        nvgLineTo(vg,x+width-12,y+height); nvgLineTo(vg,x+width-56,y+height); nvgClosePath(vg);
+        nvgFillColor(vg,ui::accentDim()); nvgFill(vg);
+        nvgBeginPath(vg); nvgMoveTo(vg,x+10,y+1); nvgLineTo(vg,x+width-5,y+1);
+        nvgStrokeColor(vg,nvgRGBA(255,255,255,52)); nvgStrokeWidth(vg,1.0f); nvgStroke(vg);
         nvgBeginPath(vg);
         nvgMoveTo(vg, x, y);
         nvgLineTo(vg, x + 5, y);
@@ -241,10 +271,13 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     writeRuntimeLog("INFO", "HOME_PAGE", "HERO_CARD_STYLE_READY");
     auto* gameLabel = ui::brandLabel("NOW PLAYING  /  CURRENT GAME", 16, ui::accent());
     hero->addView(gameLabel);
-    auto* gameName = ui::brandTitle(std::string(info.displayName), 36, ui::paper());
+    auto* gamePlate = new BrandPaperPlate();
+    gamePlate->setWidthPercentage(72);
+    gamePlate->setMarginTop(5);
+    auto* gameName = ui::brandTitle(std::string(info.displayName), 36, ui::paperInk());
     gameName->setWidthPercentage(100);
-    gameName->setMarginTop(5);
-    hero->addView(gameName);
+    gamePlate->addView(gameName);
+    hero->addView(gamePlate);
     auto* gameVersion = ui::label(version.empty() ? "Game version not detected" : "Game version " + version,
                                   14, ui::muted());
     gameVersion->setWidthPercentage(100);

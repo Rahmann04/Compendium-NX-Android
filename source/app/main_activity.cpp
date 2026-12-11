@@ -135,7 +135,7 @@ public:
         nvgBeginPath(vg);
         nvgMoveTo(vg, left + 10.0f, top + 1.0f);
         nvgLineTo(vg, left + panelWidth - 2.0f, top + 1.0f);
-        nvgStrokeColor(vg, nvgRGBA(0xf0, 0xeb, 0xdf, 100));
+        nvgStrokeColor(vg, nvgRGBA(255, 255, 255, 190));
         nvgStrokeWidth(vg, 1.0f);
         nvgStroke(vg);
 
@@ -154,13 +154,13 @@ public:
             nvgFontSize(vg, gs);
             nvgFillColor(vg, hint.action->getButton() == brls::BUTTON_A
                                   ? nvgRGBA(0xe5, 0x35, 0x3b, static_cast<unsigned char>(255 * alpha))
-                                  : nvgRGBA(0xf0, 0xeb, 0xdf, static_cast<unsigned char>(255 * alpha)));
+                                  : nvgRGBA(255, 255, 255, static_cast<unsigned char>(255 * alpha)));
             nvgText(vg, at, baseline, hint.glyph.c_str(), nullptr);
             at += gw + 7.0f * scale;
 
             nvgFontFaceId(vg, labelFont);
             nvgFontSize(vg, ls);
-            nvgFillColor(vg, nvgRGBA(0xf0, 0xeb, 0xdf, static_cast<unsigned char>(255 * alpha)));
+            nvgFillColor(vg, nvgRGBA(255, 255, 255, static_cast<unsigned char>(255 * alpha)));
             nvgText(vg, at, baseline, hint.action->getHintText().c_str(), nullptr);
             at += lw;
             spots_.push_back({spotStart, at - left + 5.0f, hint.action, hint.owner});
@@ -193,6 +193,7 @@ brls::View* MainActivity::createContentView() {
     auto* root = ui::vbox();
     root->setAlignItems(brls::AlignItems::STRETCH);
     root->setBackgroundColor(ui::bg());
+    root->addView(new ui::BackgroundParticles());
     writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "ROOT_CONTAINER_CREATE_SUCCESS");
 
     writeRuntimeLog("INFO", "MAIN_ACTIVITY_VIEW", "SIDEBAR_CONSTRUCTOR_BEGIN");

@@ -136,14 +136,14 @@ void Sidebar::draw(NVGcontext* vg, float x, float y, float width, float height,
     nvgBeginPath(vg);
     nvgMoveTo(vg, x + 20, y + 4);
     nvgLineTo(vg, x + width - 10, y + 4);
-    nvgStrokeColor(vg, nvgRGBA(0xf0, 0xeb, 0xdf, 105));
+    nvgStrokeColor(vg, nvgRGBA(255, 255, 255, 190));
     nvgStrokeWidth(vg, 1);
     nvgStroke(vg);
     nvgBeginPath(vg);
     for (float py = y + 15; py < y + height - 15; py += 8)
         for (float px = x + width - 39; px < x + width - 15; px += 8)
             nvgCircle(vg, px, py, 1);
-    nvgFillColor(vg, nvgRGBA(0xf0, 0xeb, 0xdf, 65));
+    nvgFillColor(vg, nvgRGBA(255, 255, 255, 105));
     nvgFill(vg);
     nvgRestore(vg);
     brls::Box::draw(vg, x, y, width, height, style, ctx);

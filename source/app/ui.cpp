@@ -3,10 +3,59 @@
 #include "app_state.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 #include <string>
 
 namespace app::ui {
+
+BackgroundParticles::BackgroundParticles() {
+    setFocusable(false); setHideHighlight(true);
+    setPositionType(brls::PositionType::ABSOLUTE);
+    setPositionLeft(0); setPositionTop(0);
+    setWidthPercentage(100); setHeightPercentage(100);
+    animate();
+}
+BackgroundParticles::~BackgroundParticles() { phase_.stop(); }
+brls::View* BackgroundParticles::hitTest(brls::Point) { return nullptr; }
+void BackgroundParticles::animate() {
+    if (phase_.isRunning()) phase_.stop();
+    phase_.reset(0.0f);
+    phase_.addStep(1.0f, 18000, brls::EasingFunction::quadraticInOut);
+    phase_.setTickCallback([this] { if (hasParent()) getParent()->invalidate(); });
+    phase_.setEndCallback([this](bool finished) { if (finished && hasParent()) animate(); });
+    phase_.start();
+}
+void BackgroundParticles::draw(NVGcontext* vg, float x, float y, float width, float height,
+                               brls::Style, brls::FrameContext*) {
+    if (width <= 0 || height <= 0) return;
+    static constexpr float p[][3] = {
+        {0.04f,0.13f,1.0f},{0.12f,0.31f,1.5f},{0.19f,0.08f,1.0f},{0.25f,0.72f,1.2f},
+        {0.32f,0.19f,1.8f},{0.39f,0.88f,1.0f},{0.46f,0.42f,1.4f},{0.53f,0.12f,1.0f},
+        {0.59f,0.77f,1.7f},{0.66f,0.29f,1.0f},{0.72f,0.91f,1.2f},{0.79f,0.17f,1.6f},
+        {0.86f,0.59f,1.0f},{0.93f,0.34f,1.8f},{0.08f,0.86f,1.3f},{0.17f,0.53f,1.0f},
+        {0.28f,0.94f,1.5f},{0.36f,0.56f,1.0f},{0.48f,0.96f,1.2f},{0.57f,0.57f,1.8f},
+        {0.69f,0.04f,1.0f},{0.76f,0.48f,1.4f},{0.88f,0.83f,1.1f},{0.97f,0.08f,1.5f}
+    };
+    const float t=phase_.getValue();
+    nvgSave(vg);
+    for (size_t i=0;i<sizeof(p)/sizeof(p[0]);++i) {
+        const float px=std::fmod(p[i][0]+t*0.018f,1.0f);
+        const float py=p[i][1]+std::sin(t*6.2831853f+float(i)*1.37f)*0.006f;
+        const float tw=0.35f+0.65f*(0.5f+0.5f*std::sin(t*12.56637f+float(i)*2.11f));
+        const auto a=static_cast<unsigned char>(42.0f*tw);
+        const float sx=x+px*width, sy=y+py*height;
+        nvgBeginPath(vg); nvgCircle(vg,sx,sy,p[i][2]);
+        nvgFillColor(vg,nvgRGBA(255,255,255,a)); nvgFill(vg);
+        if (i%5==0) {
+            nvgBeginPath(vg); nvgMoveTo(vg,sx-3,sy); nvgLineTo(vg,sx+3,sy);
+            nvgMoveTo(vg,sx,sy-3); nvgLineTo(vg,sx,sy+3);
+            nvgStrokeColor(vg,nvgRGBA(255,255,255,static_cast<unsigned char>(a*0.7f)));
+            nvgStrokeWidth(vg,0.7f); nvgStroke(vg);
+        }
+    }
+    nvgRestore(vg);
+}
 
 PaperTransition::PaperTransition() {
     setFocusable(false);
@@ -26,7 +75,7 @@ PaperTransition::~PaperTransition() {
 void PaperTransition::play() {
     if (progress_.isRunning()) progress_.stop();
     progress_.reset(0.0f);
-    progress_.addStep(1.0f, 720, brls::EasingFunction::quadraticInOut);
+    progress_.addStep(1.0f, 520, brls::EasingFunction::quadraticInOut);
     progress_.setTickCallback([this] {
         if (hasParent()) getParent()->invalidate();
     });
@@ -61,22 +110,22 @@ void PaperTransition::draw(NVGcontext* vg, float x, float y, float width, float 
     }
     nvgLineTo(vg, x, y + height);
     nvgClosePath(vg);
-    nvgFillColor(vg, paper());
+    nvgFillColor(vg, accent());
     nvgFill(vg);
 
-    // A narrow red edge makes the moving sheet read as part of Compendium's identity.
+    // Deep burgundy shadow and white cutline sharpen the diagonal transition.
     nvgBeginPath(vg);
     nvgMoveTo(vg, x + topEdge, y);
     nvgLineTo(vg, x + bottomEdge, y + height);
-    nvgStrokeColor(vg, nvgRGBA(0x08, 0x09, 0x0d, 100));
+    nvgStrokeColor(vg, sidebarBg());
     nvgStrokeWidth(vg, 13.0f);
     nvgStroke(vg);
 
     nvgBeginPath(vg);
     nvgMoveTo(vg, x + topEdge - 3.0f, y);
     nvgLineTo(vg, x + bottomEdge - 3.0f, y + height);
-    nvgStrokeColor(vg, accent());
-    nvgStrokeWidth(vg, 4.0f);
+    nvgStrokeColor(vg, paper());
+    nvgStrokeWidth(vg, 3.0f);
     nvgStroke(vg);
     nvgRestore(vg);
 }
@@ -143,11 +192,11 @@ void applyTheme() {
     theme.addColor("brls/background", bg());
     theme.addColor("brls/text", text());
     theme.addColor("brls/text_disabled", muted());
-    theme.addColor("brls/click_pulse", nvgRGBA(0xe5, 0x35, 0x3b, 48));
+    theme.addColor("brls/click_pulse", nvgRGBA(0xe6, 0x00, 0x12, 64));
     theme.addColor("brls/accent", accent());
     theme.addColor("brls/highlight/background", rowBg());
     theme.addColor("brls/highlight/color1", accent());
-    theme.addColor("brls/highlight/color2", nvgRGB(0xff, 0x80, 0x7d));
+    theme.addColor("brls/highlight/color2", nvgRGB(0xff, 0x4a, 0x55));
     theme.addColor("brls/applet_frame/separator", line());
     theme.addColor("brls/sidebar/background", sidebarBg());
     theme.addColor("brls/sidebar/active_item", accent());
