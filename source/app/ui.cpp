@@ -484,10 +484,8 @@ void ProgressBar::setProgress(float fraction) {
 }
 
 brls::Label* label(const std::string& text, float size, NVGcolor color, bool singleLine) {
-    // General-purpose/body labels keep Borealis' regular font; Barlow is reserved for brand labels.
-    auto* l = new brls::Label();
-    l->setFontSize(size);
-    l->setTextColor(color);
+    // Use the SantiBros Barlow Condensed font consistently, including body descriptions.
+    auto* l = new BrandLabel(size, color);
     l->setSingleLine(singleLine);
     if (!singleLine) l->setIsWrapping(true);
     l->setText(text);

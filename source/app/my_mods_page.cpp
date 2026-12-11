@@ -49,6 +49,7 @@ MyModsPage::MyModsPage() : brls::Box(brls::Axis::ROW) {
     left->addView(scroll);
     pane_ = ui::vbox();
     pane_->setGrow(1);
+    pane_->setShrink(1);
     pane_->setPadding(24, 30, 20, 30);
     pane_->setBackgroundColor(ui::panelBg());
     pane_->setLineLeft(0);
@@ -481,6 +482,7 @@ void MyModsPage::showDetails(const std::string& id) {
     content->setShrink(1);
     content->setPadding(0, 22, 20, 0);
     auto* scroll = new brls::ScrollingFrame();
+    scroll->setWidthPercentage(100);
     scroll->setGrow(1);
     scroll->setShrink(1);
     scroll->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);
@@ -501,7 +503,10 @@ void MyModsPage::showDetails(const std::string& id) {
     profileCard->setLineColor(ui::accent());
     content->addView(profileCard);
     profileCard->addView(ui::brandLabel("MOD INFORMATION", 16, ui::accent()));
-    profileCard->addView(ui::brandTitle(m->name, 30, ui::text()));
+    auto* modTitle = ui::brandTitle(m->name, 30, ui::text());
+    modTitle->setWidthPercentage(100);
+    modTitle->setShrink(1);
+    profileCard->addView(modTitle);
     size_t count = m->cpkFiles.size() + m->sdFiles.size();
     std::string what = m->bundles.empty() ? std::to_string(count) + (count == 1 ? " file" : " files")
                                           : std::to_string(m->bundles.size()) + (m->bundles.size() == 1 ? " CPK" : " CPKs") +
@@ -509,6 +514,8 @@ void MyModsPage::showDetails(const std::string& id) {
     std::string meta = (m->author.empty() ? "" : "by " + m->author + " · ") + (m->format.empty() ? "" : m->format + " · ") + what +
                        " · " + (m->enabled ? "on" : "off");
     auto* metaL = ui::label(meta, 16, ui::muted(), false);
+    metaL->setWidthPercentage(100);
+    metaL->setShrink(1);
     metaL->setMargins(5, 0, 0, 0);
     profileCard->addView(metaL);
 
@@ -591,6 +598,8 @@ void MyModsPage::showDetails(const std::string& id) {
     installInfo->setMarginTop(10);
     installInfo->addView(ui::brandLabel("INSTALLATION", 16, ui::accent()));
     auto* infoL = ui::label(info, 16, ui::muted(), false);
+    infoL->setWidthPercentage(100);
+    infoL->setShrink(1);
     infoL->setMarginTop(6);
     installInfo->addView(infoL);
     content->addView(installInfo);
@@ -637,7 +646,12 @@ void MyModsPage::showModPage(const mm::ModRecord& m, brls::Box* content) {
             AppState::get().loadImage(hero, d.screenshotUrls[0], wanted);
         }
         auto paras = paragraphs(stripHtml(d.descriptionHtml, 12000));
-        if (paras.size() > 1) body->addView(ui::label("Use the right direction to read the full description", 16, ui::muted()));
+        if (paras.size() > 1) {
+            auto* hint = ui::label("Use the right direction to read the full description", 16, ui::muted(), false);
+            hint->setWidthPercentage(100);
+            hint->setShrink(1);
+            body->addView(hint);
+        }
         for (size_t i = 0; i < paras.size(); ++i) {
             // One focusable chunk per paragraph, so it can be scrolled through.
             auto* chunk = ui::vbox();
@@ -670,7 +684,10 @@ void MyModsPage::showModPage(const mm::ModRecord& m, brls::Box* content) {
             brls::sync([wanted, body] {
                 if (!wanted()) return;
                 body->clearViews();
-                body->addView(ui::label("Couldn't load the mod's page. Check your internet connection.", 16, ui::muted(), false));
+                auto* error = ui::label("Couldn't load the mod's page. Check your internet connection.", 16, ui::muted(), false);
+                error->setWidthPercentage(100);
+                error->setShrink(1);
+                body->addView(error);
             });
         }
     });
