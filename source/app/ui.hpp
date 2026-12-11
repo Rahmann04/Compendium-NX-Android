@@ -112,8 +112,8 @@ inline constexpr const char* folder = "\uE2C7";    // folder
 inline constexpr const char* add = "\uE2C4";       // file_download
 inline constexpr const char* remove = "\uE872";  // delete
 inline constexpr const char* info = "\uE88E";      // info
-inline constexpr const char* arrowUp = "\\uE316";   // keyboard_arrow_up
-inline constexpr const char* arrowDown = "\\uE313"; // keyboard_arrow_down
+inline constexpr const char* arrowUp = "\uE316";   // keyboard_arrow_up
+inline constexpr const char* arrowDown = "\uE313"; // keyboard_arrow_down
 }  // namespace icon
 
 // Borealis keeps pointing at the focused view after it's deleted, and crashes drawing its

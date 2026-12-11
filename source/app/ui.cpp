@@ -89,22 +89,24 @@ void MenuAtmosphere::draw(NVGcontext* vg, float x, float y, float width, float h
     const float phase = std::fmod(phase_.getValue() + phaseOffset_, 1.0f);
     nvgSave(vg);
 
-    // Two faint paper-cut lines drift from above the page to below it.
+    // Long paper-cut streaks travel visibly from the top edge to the bottom.
+    // Their length scales with the page so the motion remains readable on phones and tablets.
     for (int i = 0; i < 2; ++i) {
         const float progress = std::fmod(phase + i * 0.53f, 1.0f);
-        const float py = y + (progress * 1.28f - 0.14f) * height;
-        const float px = x + width * (i == 0 ? 0.16f : 0.79f);
+        const float py = y + (progress * 1.34f - 0.17f) * height;
+        const float px = x + width * (i == 0 ? 0.18f : 0.78f);
+        const float streak = std::clamp(height * 0.14f, 72.0f, 190.0f);
         nvgBeginPath(vg);
-        nvgMoveTo(vg, px - 18.0f, py);
-        nvgLineTo(vg, px + 18.0f, py + 26.0f);
-        nvgStrokeColor(vg, nvgRGBA(255, 255, 255, 28));
-        nvgStrokeWidth(vg, 1.2f);
+        nvgMoveTo(vg, px - 16.0f, py);
+        nvgLineTo(vg, px + 24.0f, py + streak);
+        nvgStrokeColor(vg, nvgRGBA(255, 255, 255, 82));
+        nvgStrokeWidth(vg, 2.0f);
         nvgStroke(vg);
         nvgBeginPath(vg);
-        nvgMoveTo(vg, px - 12.0f, py + 4.0f);
-        nvgLineTo(vg, px + 12.0f, py + 22.0f);
-        nvgStrokeColor(vg, nvgRGBA(230, 0, 18, 34));
-        nvgStrokeWidth(vg, 2.0f);
+        nvgMoveTo(vg, px - 7.0f, py + 7.0f);
+        nvgLineTo(vg, px + 15.0f, py + streak * 0.82f);
+        nvgStrokeColor(vg, nvgRGBA(230, 0, 18, 112));
+        nvgStrokeWidth(vg, 3.0f);
         nvgStroke(vg);
     }
 
@@ -118,7 +120,7 @@ void MenuAtmosphere::draw(NVGcontext* vg, float x, float y, float width, float h
         const float pulse = 0.5f + 0.5f * std::sin((phase * 6.2831853f) + float(i) * 1.7f);
         const float sx = x + specks[i][0] * width;
         const float sy = y + drift * height;
-        const auto alpha = static_cast<unsigned char>(12.0f + pulse * 18.0f);
+        const auto alpha = static_cast<unsigned char>(26.0f + pulse * 34.0f);
         nvgBeginPath(vg);
         nvgCircle(vg, sx, sy, specks[i][2]);
         nvgFillColor(vg, nvgRGBA(255, 255, 255, alpha));
@@ -127,7 +129,7 @@ void MenuAtmosphere::draw(NVGcontext* vg, float x, float y, float width, float h
 
     // Small red paper-corner marks breathe very subtly at opposite corners.
     const float breathe = 0.45f + 0.55f * std::sin(phase * 6.2831853f);
-    const auto markAlpha = static_cast<unsigned char>(10.0f + breathe * 12.0f);
+    const auto markAlpha = static_cast<unsigned char>(18.0f + breathe * 24.0f);
     nvgBeginPath(vg);
     nvgMoveTo(vg, x + 18.0f, y + height - 30.0f);
     nvgLineTo(vg, x + 38.0f, y + height - 30.0f);
@@ -305,7 +307,7 @@ void AngledRow::draw(NVGcontext* vg, float x, float y, float width, float height
                      brls::Style style, brls::FrameContext* ctx) {
     brls::Box::draw(vg, x, y, width, height, style, ctx);
     if (width <= 0.0f || height <= 0.0f) return;
-    const float lean = std::min(34.0f, height * 0.05f);
+    const float lean = std::min(37.4f, height * 0.055f);
     nvgSave(vg);
     nvgBeginPath(vg);
     nvgMoveTo(vg, x + width - lean, y);
@@ -334,7 +336,7 @@ void PaperSeam::draw(NVGcontext* vg, float x, float y, float width, float height
         // Use a stronger diagonal so the torn-paper split is clearly visible.
         // The Browse viewport paints a matching edge anchored to its own frame.
         constexpr int segments = 24;
-        const float lean = std::min(34.0f, height * 0.05f);
+        const float lean = std::min(37.4f, height * 0.055f);
         nvgMoveTo(vg, x + 2, y);
         for (int i = 1; i <= segments; ++i) {
             const float t = static_cast<float>(i) / segments;
