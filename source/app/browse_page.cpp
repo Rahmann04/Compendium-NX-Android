@@ -266,10 +266,10 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
     scroll_->setContentView(list_);
     left->addView(scroll_);
     // Right: preview / install pane
-    pane_ = ui::vbox();
+    pane_ = new ui::PaperPanel();
     pane_->setGrow(1);
     pane_->setPadding(24, 30, 20, 30);
-    pane_->setBackgroundColor(ui::panelBg());
+    pane_->setBackgroundColor(nvgRGBA(0, 0, 0, 0));
     pane_->setLineLeft(0);
     paperSpine_ = new ui::PaperSeam();
     auto* paperSpine = paperSpine_;
@@ -316,8 +316,8 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
     // Attach the completed view tree only after all page members and callbacks exist.
     writeRuntimeLog("INFO", "BROWSE_PAGE", "ROOT_ATTACH_BEGIN");
     addView(left_);
-    addView(paperSpine);
     addView(pane_);
+    addView(paperSpine);
     addView(sink_);
     addView(new ui::MenuAtmosphere(searchMode_ ? 0.41f : 0.29f));
     writeRuntimeLog("INFO", "BROWSE_PAGE", "ROOT_ATTACH_SUCCESS");

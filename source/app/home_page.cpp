@@ -228,7 +228,7 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     writeRuntimeLog("INFO", "HOME_PAGE", "CONTENT_BOX_CREATE_BEGIN");
     auto* content = ui::vbox();
     writeRuntimeLog("INFO", "HOME_PAGE", "CONTENT_BOX_CREATE_SUCCESS");
-    content->setPadding(26, 30, 26, 30);
+    content->setPadding(26, 30, 26, 78);
     writeRuntimeLog("INFO", "HOME_PAGE", "CONTENT_PADDING_SUCCESS");
 
     writeRuntimeLog("INFO", "HOME_PAGE", "SCROLL_FRAME_CREATE_BEGIN");
@@ -373,6 +373,13 @@ HomePage::HomePage() : brls::Box(brls::Axis::COLUMN) {
     writeRuntimeLog("INFO", "HOME_PAGE", "ROOT_SCROLL_ATTACH_BEGIN");
     addView(scroll);
     addView(new ui::MenuAtmosphere(0.03f));
+    auto* leftPaperSeam = new ui::PaperSeam();
+    leftPaperSeam->setPositionType(brls::PositionType::ABSOLUTE);
+    leftPaperSeam->setPositionLeft(0);
+    leftPaperSeam->setPositionTop(0);
+    leftPaperSeam->setWidth(36);
+    leftPaperSeam->setHeightPercentage(100);
+    addView(leftPaperSeam);
     writeRuntimeLog("INFO", "HOME_PAGE", "ROOT_SCROLL_ATTACH_SUCCESS");
     writeRuntimeLog("INFO", "HOME_PAGE", "CONSTRUCTOR_SUCCESS");
 }

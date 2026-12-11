@@ -48,11 +48,20 @@ public:
               brls::Style style, brls::FrameContext* ctx) override;
 };
 
+// Torn-paper panel whose edge follows the angled divider.
+class PaperPanel final : public brls::Box {
+public:
+    PaperPanel();
+    void draw(NVGcontext* vg, float x, float y, float width, float height,
+              brls::Style style, brls::FrameContext* ctx) override;
+};
+
 // Torn-paper divider between the list and detail panes.
 class PaperSeam final : public brls::Box {
 public:
     PaperSeam();
     ~PaperSeam() override;
+    brls::View* hitTest(brls::Point point) override;
     void draw(NVGcontext* vg, float x, float y, float width, float height,
               brls::Style style, brls::FrameContext* ctx) override;
 private:

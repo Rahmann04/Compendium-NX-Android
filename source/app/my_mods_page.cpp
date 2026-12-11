@@ -312,7 +312,13 @@ void MyModsPage::rebuild() {
         deleteButton->setBackgroundColor(ui::accentDim());
         deleteButton->setLineBottom(2);
         deleteButton->setLineColor(ui::accent());
-        deleteButton->addView(ui::label(ui::icon::remove, 21, ui::paper()));
+        deleteButton->setMinWidth(42);
+        deleteButton->setMaxWidth(42);
+        deleteButton->setShrink(0);
+        auto* deleteIcon = ui::label(ui::icon::remove, 21, ui::paper());
+        deleteIcon->setWidthPercentage(100);
+        deleteIcon->setHorizontalAlign(brls::HorizontalAlign::CENTER);
+        deleteButton->addView(deleteIcon);
         ui::tappable(deleteButton, ui::Tap::Act);
         deleteButton->registerClickAction([this, id](brls::View*) {
             remove(id);

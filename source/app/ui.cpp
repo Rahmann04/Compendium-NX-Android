@@ -331,6 +331,28 @@ void AngledRow::draw(NVGcontext* vg, float x, float y, float width, float height
     nvgRestore(vg);
 }
 
+PaperPanel::PaperPanel() : brls::Box(brls::Axis::COLUMN) {
+    setFocusable(false);
+    setBackgroundColor(nvgRGBA(0, 0, 0, 0));
+}
+
+void PaperPanel::draw(NVGcontext* vg, float x, float y, float width, float height,
+                      brls::Style style, brls::FrameContext* ctx) {
+    if (width > 0.0f && height > 0.0f) {
+        nvgSave(vg);
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, x - 17.0f, y);
+        nvgLineTo(vg, x + width, y);
+        nvgLineTo(vg, x + width, y + height);
+        nvgLineTo(vg, x + 24.0f, y + height);
+        nvgClosePath(vg);
+        nvgFillColor(vg, panelBg());
+        nvgFill(vg);
+        nvgRestore(vg);
+    }
+    brls::Box::draw(vg, x, y, width, height, style, ctx);
+}
+
 PaperSeam::PaperSeam() : brls::Box(brls::Axis::COLUMN) {
     setFocusable(false);
     setHideHighlight(true);
@@ -341,6 +363,8 @@ PaperSeam::PaperSeam() : brls::Box(brls::Axis::COLUMN) {
 }
 
 PaperSeam::~PaperSeam() { phase_.stop(); }
+
+brls::View* PaperSeam::hitTest(brls::Point) { return nullptr; }
 
 void PaperSeam::animate() {
     if (phase_.isRunning()) phase_.stop();
@@ -354,80 +378,55 @@ void PaperSeam::animate() {
 void PaperSeam::draw(NVGcontext* vg, float x, float y, float width, float height,
                      brls::Style style, brls::FrameContext* ctx) {
     if (width <= 0.0f || height <= 0.0f) return;
+    const float phase = phase_.getValue() * 6.28318530718f;
     nvgSave(vg);
     nvgBeginPath(vg);
     if (height >= width) {
-        // Use a stronger diagonal so the torn-paper split is clearly visible.
-        // The Browse viewport paints a matching edge anchored to its own frame.
-        constexpr int segments = 24;
+        // Animate the torn-paper contour itself with two gentle, offset wave frequencies.
+        constexpr int segments = 48;
         const float lean = std::min(41.1f, height * 0.0605f);
-        nvgMoveTo(vg, x + 2, y);
+        auto wave = [phase](float t) {
+            return std::sin(t * 12.5663706144f + phase) * 2.8f
+                 + std::sin(t * 25.1327412287f - phase * 0.65f) * 0.9f;
+        };
+        nvgMoveTo(vg, x + 2.0f + wave(0.0f), y);
         for (int i = 1; i <= segments; ++i) {
             const float t = static_cast<float>(i) / segments;
-            const float py = y + height * t;
-            const float jitter = (i % 3) == 0 ? 2.5f : static_cast<float>(i % 2);
-            nvgLineTo(vg, x + 2 + lean * t + jitter, py);
+            nvgLineTo(vg, x + 2.0f + lean * t + wave(t), y + height * t);
         }
         for (int i = segments; i >= 0; --i) {
             const float t = static_cast<float>(i) / segments;
-            const float py = y + height * t;
-            const float jitter = (i % 3) == 0 ? 2.5f : static_cast<float>(i % 2);
-            nvgLineTo(vg, x + 19 + lean * t - jitter, py);
+            nvgLineTo(vg, x + 19.0f + lean * t + wave(t) * 0.72f, y + height * t);
         }
     } else {
-        nvgMoveTo(vg, x, y + 3);
-        for (int i = 1; i <= 20; ++i) {
-            const float px = x + width * static_cast<float>(i) / 20.0f;
-            nvgLineTo(vg, px, y + 2 + ((i % 3) == 0 ? 2 : (i % 2)));
+        constexpr int segments = 48;
+        auto wave = [phase](float t) {
+            return std::sin(t * 12.5663706144f + phase) * 1.8f
+                 + std::sin(t * 25.1327412287f - phase * 0.65f) * 0.55f;
+        };
+        nvgMoveTo(vg, x, y + 2.0f + wave(0.0f));
+        for (int i = 1; i <= segments; ++i) {
+            const float t = static_cast<float>(i) / segments;
+            nvgLineTo(vg, x + width * t, y + 2.0f + wave(t));
         }
-        for (int i = 20; i >= 0; --i) {
-            const float px = x + width * static_cast<float>(i) / 20.0f;
-            nvgLineTo(vg, px, y + height - 2 - ((i % 3) == 0 ? 2 : (i % 2)));
+        for (int i = segments; i >= 0; --i) {
+            const float t = static_cast<float>(i) / segments;
+            nvgLineTo(vg, x + width * t, y + height - 2.0f + wave(t) * 0.72f);
         }
     }
     nvgClosePath(vg);
     nvgFillColor(vg, paper());
     nvgFill(vg);
 
-    if (height >= width) {
-        // A red-and-white paper-fiber glint travels down the divider in a continuous loop.
-        const float travel = std::fmod(phase_.getValue(), 1.0f);
-        const float glintY = y + travel * (height + 52.0f) - 26.0f;
-        if (glintY > y - 18.0f && glintY < y + height + 18.0f) {
-            nvgBeginPath(vg);
-            nvgMoveTo(vg, x + 5.0f, glintY);
-            nvgLineTo(vg, x + width - 5.0f, glintY + 7.0f);
-            nvgStrokeColor(vg, nvgRGBA(230, 0, 18, 190));
-            nvgStrokeWidth(vg, 2.2f);
-            nvgStroke(vg);
-            nvgBeginPath(vg);
-            nvgMoveTo(vg, x + 8.0f, glintY - 3.0f);
-            nvgLineTo(vg, x + width - 8.0f, glintY + 4.0f);
-            nvgStrokeColor(vg, nvgRGBA(255, 255, 255, 190));
-            nvgStrokeWidth(vg, 1.0f);
-            nvgStroke(vg);
-        }
-        for (float py = y + 34; py < y + height - 18; py += 118) {
-            nvgBeginPath(vg);
-            nvgMoveTo(vg, x + 3, py);
-            nvgLineTo(vg, x + width - 3, py + 5);
-            nvgStrokeColor(vg, accentDim());
-            nvgStrokeWidth(vg, 1.5f);
-            nvgStroke(vg);
-        }
-    } else {
-        for (float px = x + 70; px < x + width - 30; px += 190) {
-            nvgBeginPath(vg);
-            nvgMoveTo(vg, px, y + 3);
-            nvgLineTo(vg, px + 7, y + height - 3);
-            nvgStrokeColor(vg, accentDim());
-            nvgStrokeWidth(vg, 1.5f);
-            nvgStroke(vg);
-        }
-    }
+    // Static shadow only; no moving glint, fibers, or particle effects.
     nvgBeginPath(vg);
-    nvgMoveTo(vg, height >= width ? x + width - 2 : x, height >= width ? y : y + height - 2);
-    nvgLineTo(vg, height >= width ? x + width - 2 : x + width, height >= width ? y + height : y + height - 2);
+    if (height >= width) {
+        nvgMoveTo(vg, x + width - 2.0f, y);
+        nvgLineTo(vg, x + width - 2.0f, y + height);
+    } else {
+        nvgMoveTo(vg, x, y + height - 2.0f);
+        nvgLineTo(vg, x + width, y + height - 2.0f);
+    }
     nvgStrokeColor(vg, nvgRGBA(0, 0, 0, 90));
     nvgStrokeWidth(vg, 0.8f);
     nvgStroke(vg);

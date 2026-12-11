@@ -30,13 +30,20 @@ std::string modeName(mm::DeployMode m) {
 SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
     setGrow(1);
     auto* content = ui::vbox();
-    content->setPadding(24, 28, 24, 28);
+    content->setPadding(24, 28, 24, 78);
     auto* scroll = new brls::ScrollingFrame();
     scroll->setGrow(1);
     scroll->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);
     scroll->setContentView(content);
     addView(scroll);
     addView(new ui::MenuAtmosphere(0.73f));
+    auto* leftPaperSeam = new ui::PaperSeam();
+    leftPaperSeam->setPositionType(brls::PositionType::ABSOLUTE);
+    leftPaperSeam->setPositionLeft(0);
+    leftPaperSeam->setPositionTop(0);
+    leftPaperSeam->setWidth(36);
+    leftPaperSeam->setHeightPercentage(100);
+    addView(leftPaperSeam);
     scroll_ = scroll;
 
     auto section = [content](const std::string& title) {
