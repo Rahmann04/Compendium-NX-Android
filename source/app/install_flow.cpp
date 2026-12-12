@@ -604,7 +604,7 @@ void InstallFlow::finish(const ModDetails& d, const ModFile& file, std::shared_p
     };
 
     // Before copying anything, say which installed mods this one will cover up.
-    auto checkConflicts = [this, d, prep, variants, newId, run, work](std::vector<std::string> replace) {
+    auto checkConflicts = [this, d, prep, variants, newId, run, work, file](std::vector<std::string> replace) {
         auto& st = AppState::get();
         std::set<std::string> paths;
         auto set = mm::mergeVariants(prep->layout, variants);
