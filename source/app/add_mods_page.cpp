@@ -1,6 +1,7 @@
 #include "add_mods_page.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <ctime>
 
 #include "app_state.hpp"
@@ -799,34 +800,43 @@ void AddModsPage::onAndroidStorageFileSelected(const std::string& source) {
         if (!*alive) return;
         mm::fs::path src(source);
         std::string name = src.filename().string();
+        // DemoActivity prefixes cached picker files with "<timestamp>_". Restore the
+        // document-provider display name before deriving the installed mod name.
+        if (src.parent_path().filename() == "compendium-imports") {
+            auto separator = name.find('_');
+            if (separator != std::string::npos && separator > 0 &&
+                std::all_of(name.begin(), name.begin() + separator,
+                            [](unsigned char c) { return std::isdigit(c); })) {
+                name.erase(0, separator + 1);
+            }
+        }
         if (!(mm::isSupportedArchiveName(name) || mm::endsWithI(name, ".cpk"))) {
             brls::Application::notify("Unsupported file. Choose ZIP, 7Z, RAR or CPK.");
             return;
         }
 
         std::error_code ec;
-        auto inbox = AppState::get().inboxDir();
-        mm::fs::create_directories(inbox, ec);
-        if (ec) {
-            brls::Application::notify("Cannot access Compendium inbox: " + ec.message());
+        if (!mm::fs::is_regular_file(src, ec) || ec) {
+            brls::Application::notify("The selected archive is no longer available.");
             return;
         }
 
-        auto dest = inbox / name;
-        for (unsigned int suffix = 2; mm::fs::exists(dest, ec); ++suffix) {
-            dest = inbox / (src.stem().string() + " (" + std::to_string(suffix) + ")" +
-                            src.extension().string());
-        }
-        ec.clear();
-        mm::fs::copy_file(src, dest, mm::fs::copy_options::none, ec);
+        mm::gb::ModDetails details;
+        details.summary.sourceKey = "file:" + name;
+        details.summary.name = mm::fs::path(name).stem().string();
+        details.summary.author = "Device storage";
+        mm::gb::ModFile file;
+        file.filename = name;
+        file.downloadUrl = "file://" + src.string();
+        file.size = static_cast<int64_t>(mm::fs::file_size(src, ec));
         if (ec) {
-            brls::Application::notify("Could not copy selected archive: " + ec.message());
+            brls::Application::notify("Could not read the selected archive: " + ec.message());
             return;
         }
-
-        page->focusedPath_ = dest.string();
-        page->rebuild();
-        page->installInboxFile(dest);
+        file.id = mm::stableId(name + ":" + std::to_string(file.size));
+        file.description = "Imported from device storage";
+        details.files.push_back(file);
+        page->flow_->install(details, file);
     });
 }
 #endif

@@ -1,6 +1,7 @@
 #include "library.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <ctime>
 #include <functional>
 #include <map>
@@ -238,9 +239,48 @@ bool Library::load() {
     }
     const json modList = j.value("mods", json::array());
     fixedPaths_ = 0;
+    bool metadataChanged = false;
     for (const auto& m : modList) {
         auto rec = fromJson(m);
         if (rec.id.empty()) continue;
+
+        // Older Android imports stored the temporary timestamp-prefixed cache filename
+        // as the visible mod name. Recover the original archive name without changing IDs.
+        if (rec.sourceKey.rfind("file:", 0) == 0 && !rec.sourceFile.empty()) {
+            auto originalName = rec.sourceFile;
+            auto separator = originalName.find('_');
+            if (separator != std::string::npos && separator > 0 &&
+                std::all_of(originalName.begin(), originalName.begin() + separator,
+                            [](unsigned char c) { return std::isdigit(c); }) &&
+                rec.name == fs::path(rec.sourceFile).stem().string()) {
+                originalName.erase(0, separator + 1);
+                rec.sourceFile = originalName;
+                rec.name = fs::path(originalName).stem().string();
+                metadataChanged = true;
+                log::info("restored original archive name for " + rec.id + ": " + rec.name);
+            }
+        }
+
+        // Older releases stored each mod under its internal ID only. Move that directory
+        // once to the readable name-ID layout; the ID and state.json record stay unchanged.
+        auto legacyDir = dataDir_ / "library" / std::string(gameInfo(rec.game).key) / slugify(rec.id, 80);
+        auto namedDir = modDir(rec);
+        std::error_code migrationEc;
+        bool hasLegacy = fs::is_directory(legacyDir, migrationEc);
+        migrationEc.clear();
+        bool hasNamed = fs::exists(namedDir, migrationEc);
+        if (hasLegacy && !hasNamed && !migrationEc) {
+            fs::create_directories(namedDir.parent_path(), migrationEc);
+            if (!migrationEc) fs::rename(legacyDir, namedDir, migrationEc);
+            if (migrationEc)
+                log::warn("couldn't rename the library folder for " + rec.name + ": " + migrationEc.message());
+            else
+                log::info("renamed library folder for " + rec.name + " to " + namedDir.filename().string());
+        } else if (hasLegacy && hasNamed) {
+            log::warn("both old and new library folders exist for " + rec.name +
+                      "; kept both to avoid overwriting either folder");
+        }
+
         std::set<std::string> seen;
         std::vector<std::string> fixed;
         for (const auto& p : rec.cpkFiles) {
@@ -290,6 +330,7 @@ bool Library::load() {
         if (v.is_string()) deployed_[k] = v.get<std::string>();
     for (const auto& [k, v] : backups.items())
         if (v.is_string()) backedUp_[k] = v.get<std::string>();
+    if (metadataChanged) save();
     return true;
 }
 
@@ -329,7 +370,9 @@ ModRecord* Library::findMut(const std::string& id) {
 }
 
 fs::path Library::modDir(const ModRecord& m) const {
-    return dataDir_ / "library" / std::string(gameInfo(m.game).key) / slugify(m.id, 80);
+    // Keep the stable ID in the folder name so equal display names never collide.
+    return dataDir_ / "library" / std::string(gameInfo(m.game).key) /
+           (slugify(m.name, 48) + "-" + slugify(m.id, 80));
 }
 
 fs::path Library::originalPatchCpk(Game game) const {
@@ -447,10 +490,13 @@ const ModRecord& Library::add(ModRecord record, const InstallSet& files, bool en
             it = deployed_.erase(it);
         }
     }
+    auto previousDir = existing ? modDir(*existing) : fs::path();
     removeTree(dir);
     fs::create_directories(dir.parent_path());
     fs::rename(staging, dir, ec);
     if (ec) throw std::runtime_error("couldn't store the mod: " + ec.message());
+    // Keep the previous installation intact until the replacement has been swapped in.
+    if (existing && previousDir != dir) removeTree(previousDir);
     bundleCache_.clear();
 
     record.enabled = enable;

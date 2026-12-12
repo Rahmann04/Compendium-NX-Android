@@ -20,6 +20,26 @@ using mm::gb::ModFile;
 
 namespace {
 bool isLocalFile(const ModFile& f) { return f.downloadUrl.rfind("file://", 0) == 0; }
+
+mm::fs::path localFilePath(const ModFile& f) {
+    return isLocalFile(f) ? mm::fs::path(f.downloadUrl.substr(7)) : mm::fs::path();
+}
+
+// Only picker imports live in this private cache directory. Inbox files and downloaded
+// GameBanana archives must not be deleted by this cleanup.
+bool isTemporaryStorageImport(const ModFile& f) {
+    if (!isLocalFile(f)) return false;
+    auto path = localFilePath(f);
+    return path.parent_path().filename() == "compendium-imports" &&
+           path.parent_path().parent_path().filename() == "cache";
+}
+
+void cleanupTemporaryStorageImport(const ModFile& f) {
+    if (!isTemporaryStorageImport(f)) return;
+    std::error_code ec;
+    mm::fs::remove(localFilePath(f), ec);
+    if (ec) mm::log::warn("couldn't remove temporary storage import: " + ec.message());
+}
 }  // namespace
 
 bool modUsesVersionWord(const ModDetails& d, mm::Game game) {
@@ -380,10 +400,12 @@ void InstallFlow::install(const ModDetails& d, const ModFile& file) {
             setBusy(false);
             if (*cancel) {
                 mm::removeTree(work);
+                cleanupTemporaryStorageImport(file);
                 leave();
                 return;
             }
             if (!error.empty()) {
+                cleanupTemporaryStorageImport(file);
                 bool kept = !isLocalFile(file) && AppState::get().isDownloaded(file);
                 showMessage("Install failed",
                             error + (kept ? "\n\nThe download was kept. Try again from here or from My mods; it won't download again." : ""),
@@ -393,6 +415,7 @@ void InstallFlow::install(const ModDetails& d, const ModFile& file) {
             const auto& layout = prep->layout;
             if (layout.variants.empty()) {
                 mm::removeTree(work);
+                cleanupTemporaryStorageImport(file);
                 showMessage("Can't install this file", layout.problem, true);
                 return;
             }
@@ -444,8 +467,9 @@ void InstallFlow::showVariantPicker(const ModDetails& d, const ModFile& file, st
         finish(d, file, prep, chosen, work);
         return true;
     };
-    list->registerAction("Back", brls::BUTTON_B, [this, work](brls::View*) {
+    list->registerAction("Back", brls::BUTTON_B, [this, work, file](brls::View*) {
         mm::removeTree(work);
+        cleanupTemporaryStorageImport(file);
         leave();
         return true;
     });
@@ -534,7 +558,7 @@ void InstallFlow::finish(const ModDetails& d, const ModFile& file, std::shared_p
         setWorking("Installing " + std::to_string(count) + (count == 1 ? " file…" : " files…"), 0);
         auto alive = flowAlive_;
         st.runFileJob(
-            [this, alive, r, files, replace, work, fileId = file.id, local = isLocalFile(file)](mm::Library& lib) {
+            [this, alive, r, files, replace, work, fileId = file.id, local = isLocalFile(file), file](mm::Library& lib) {
                 for (const auto& id : replace) lib.remove(id);
                 lib.add(r, files, true, [this, alive](uint64_t done, uint64_t total, const std::string& what) {
                     float pct = total ? float(done) / float(total) : -1;
@@ -544,6 +568,7 @@ void InstallFlow::finish(const ModDetails& d, const ModFile& file, std::shared_p
                     });
                 });
                 mm::removeTree(work);
+                if (isTemporaryStorageImport(file)) cleanupTemporaryStorageImport(file);
                 if (!local) AppState::get().discardPending(fileId);
             },
             [this, alive, d, file](const std::string& error) {
@@ -553,6 +578,7 @@ void InstallFlow::finish(const ModDetails& d, const ModFile& file, std::shared_p
                 }
                 setBusy(false);
                 if (!error.empty()) {
+                    cleanupTemporaryStorageImport(file);
                     showMessage("Install failed",
                                 error + (isLocalFile(file) ? std::string()
                                                            : "\n\nThe download was kept. Try again from here or from My mods; it won't download again."),
@@ -608,8 +634,9 @@ void InstallFlow::finish(const ModDetails& d, const ModFile& file, std::shared_p
                                         (clashing.size() == 1 ? " also changes." : " also change.") +
                                         " The mod higher in My mods wins; new installs go to the top.");
         dialog->addButton("Install", [run, replace] { run(replace); });
-        dialog->addButton("Cancel", [this, work] {
+        dialog->addButton("Cancel", [this, work, file] {
             mm::removeTree(work);
+            cleanupTemporaryStorageImport(file);
             leave();
         });
         dialog->setCancelable(false);

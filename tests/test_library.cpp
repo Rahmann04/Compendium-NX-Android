@@ -209,3 +209,65 @@ TEST("library: not enough space is caught before writing") {
     CHECK(threw);
     CHECK(!fs::exists(env.sd / kPatch));
 }
+
+
+TEST("library: mod folders use readable names while retaining unique IDs") {
+    Env env;
+    auto first = env.rec("gb408126-881466");
+    first.name = "Exp Multiplier 1.5";
+    auto second = env.rec("gb408127-881467");
+    second.name = first.name;
+    env.lib.add(first, env.files({{"BASE/A.BIN", "first"}}), false);
+    env.lib.add(second, env.files({{"BASE/B.BIN", "second"}}), false);
+
+    auto firstDir = env.lib.modDir(first);
+    auto secondDir = env.lib.modDir(second);
+    CHECK(firstDir.filename().string().find("Exp-Multiplier-1.5-") == 0);
+    CHECK(secondDir.filename().string().find("Exp-Multiplier-1.5-") == 0);
+    CHECK(firstDir != secondDir);
+    CHECK(fs::exists(firstDir / "files/BASE/A.BIN"));
+    CHECK(fs::exists(secondDir / "files/BASE/B.BIN"));
+}
+
+TEST("library: old ID-only mod folders migrate without changing installed IDs") {
+    Env env;
+    auto record = env.rec("gb408126-881466");
+    record.name = "Exp Multiplier 1.5";
+    env.lib.add(record, env.files({{"BASE/A.BIN", "preserved"}}), false);
+
+    auto oldDir = env.data / "library" / "p5r" / slugify(record.id, 80);
+    auto newDir = env.lib.modDir(record);
+    fs::create_directories(oldDir.parent_path());
+    fs::rename(newDir, oldDir);
+
+    Library reloaded{env.sd, env.data};
+    CHECK(reloaded.load());
+    CHECK(fs::exists(newDir / "files/BASE/A.BIN"));
+    CHECK(!fs::exists(oldDir));
+    CHECK_EQ(reloaded.mods(Game::P5R).size(), size_t(1));
+    CHECK_EQ(reloaded.mods(Game::P5R)[0]->id, record.id);
+    CHECK_EQ(th::read(newDir / "files/BASE/A.BIN"), std::string("preserved"));
+}
+
+
+TEST("library: old Android import names lose the temporary timestamp prefix") {
+    Env env;
+    auto record = env.rec("src-file-1797083123955_exp-multiplier-1-5");
+    record.name = "1797083123955_Exp-Multiplier-1.5";
+    record.sourceFile = "1797083123955_Exp-Multiplier-1.5.zip";
+    record.sourceKey = "file:1797083123955_Exp-Multiplier-1.5.zip";
+    env.lib.add(record, env.files({{"BASE/A.BIN", "preserved"}}), false);
+
+    auto oldDir = env.data / "library" / "p5r" / slugify(record.id, 80);
+    fs::rename(env.lib.modDir(record), oldDir);
+    Library reloaded{env.sd, env.data};
+    CHECK(reloaded.load());
+
+    auto* migrated = reloaded.find(record.id);
+    CHECK(migrated != nullptr);
+    CHECK_EQ(migrated->name, std::string("Exp-Multiplier-1.5"));
+    CHECK_EQ(migrated->sourceFile, std::string("Exp-Multiplier-1.5.zip"));
+    auto newDir = reloaded.modDir(*migrated);
+    CHECK(fs::exists(newDir / "files/BASE/A.BIN"));
+    CHECK(!fs::exists(oldDir));
+}
