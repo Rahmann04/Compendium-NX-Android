@@ -271,3 +271,31 @@ TEST("library: old Android import names lose the temporary timestamp prefix") {
     CHECK(fs::exists(newDir / "files/BASE/A.BIN"));
     CHECK(!fs::exists(oldDir));
 }
+
+
+TEST("library: missing mod folders are pruned on reload and active output is rebuilt") {
+    Env env;
+    auto record = env.rec("missing-mod");
+    env.lib.add(record, env.files({{"BASE/MISSING.BIN", "gone"}}), true);
+    auto folder = env.lib.modDir(record);
+    CHECK(fs::exists(env.sd / kPatch));
+    fs::remove_all(folder);
+
+    Library reloaded{env.sd, env.data};
+    CHECK(reloaded.load());
+    CHECK(reloaded.find(record.id) == nullptr);
+    CHECK(reloaded.mods(Game::P5R).empty());
+    CHECK(!fs::exists(env.sd / kPatch));
+}
+
+TEST("library: removing a mod still works after its folder was deleted manually") {
+    Env env;
+    auto record = env.rec("manually-deleted");
+    env.lib.add(record, env.files({{"BASE/MISSING.BIN", "gone"}}), true);
+    fs::remove_all(env.lib.modDir(record));
+
+    env.lib.remove(record.id);
+    CHECK(env.lib.find(record.id) == nullptr);
+    CHECK(env.lib.mods(Game::P5R).empty());
+    CHECK(!fs::exists(env.sd / kPatch));
+}

@@ -330,8 +330,37 @@ bool Library::load() {
         if (v.is_string()) deployed_[k] = v.get<std::string>();
     for (const auto& [k, v] : backups.items())
         if (v.is_string()) backedUp_[k] = v.get<std::string>();
-    if (metadataChanged) save();
+    if (pruneMissingMods() == 0 && metadataChanged) save();
     return true;
+}
+
+size_t Library::pruneMissingMods() {
+    std::set<Game> changedGames;
+    const auto oldSize = mods_.size();
+    mods_.erase(std::remove_if(mods_.begin(), mods_.end(), [&](const ModRecord& mod) {
+        std::error_code ec;
+        const bool directoryExists = fs::is_directory(modDir(mod), ec);
+        // Do not discard metadata when storage cannot be inspected (e.g. permission or I/O error).
+        if (ec || directoryExists) return false;
+        changedGames.insert(mod.game);
+        log::warn("removed stale library entry for " + mod.name + " (" + mod.id + "): mod folder is missing");
+        return true;
+    }), mods_.end());
+
+    const size_t removed = oldSize - mods_.size();
+    if (!removed) return 0;
+
+    bundleCache_.clear();
+    for (Game game : changedGames) {
+        std::vector<ModRecord*> ordered;
+        for (auto* mod : mods(game)) ordered.push_back(findMut(mod->id));
+        renumber(ordered);
+    }
+
+    // Re-apply once, after all stale records are removed. This also restores SD-file
+    // backups and removes any CPK output that still contains the deleted mods.
+    apply();
+    return removed;
 }
 
 void Library::save() const {

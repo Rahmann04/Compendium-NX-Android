@@ -92,6 +92,9 @@ public:
     // Reads state.json. An unreadable file is kept as state.json.corrupt and the library
     // starts empty (returns false).
     bool load();
+    // Remove stale records whose complete per-mod storage directory was deleted.
+    // Rebuilds deployed files once after pruning so removed mods cannot remain in-game.
+    size_t pruneMissingMods();
     // After load(): files of mods installed by an older version that were filed under the wrong CPK path and
     // were moved to the right one, and whether something built by an older version should be built again.
     // Either way, apply() brings the SD card up to date.

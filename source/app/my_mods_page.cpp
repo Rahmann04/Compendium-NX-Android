@@ -69,6 +69,14 @@ MyModsPage::MyModsPage() : brls::Box(brls::Axis::ROW) {
     });
     writeRuntimeLog("INFO", "MY_MODS_PAGE", "LIBRARY_SUBSCRIBE_SUCCESS");
 
+    // Reconcile the on-disk library whenever My Mods is opened. This catches folders
+    // deleted outside the app while it was running and republishes the cleaned snapshot.
+    AppState::get().runFileJob([](mm::Library& lib) {
+        lib.pruneMissingMods();
+    }, [](const std::string& error) {
+        if (!error.empty()) brls::Application::notify("Couldn't refresh your mod library: " + error);
+    });
+
     // Attach only after the panes, focus sink and install flow are fully initialized.
     writeRuntimeLog("INFO", "MY_MODS_PAGE", "ROOT_ATTACH_BEGIN");
     addView(left_);
