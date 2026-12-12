@@ -339,9 +339,14 @@ size_t Library::pruneMissingMods() {
     const auto oldSize = mods_.size();
     mods_.erase(std::remove_if(mods_.begin(), mods_.end(), [&](const ModRecord& mod) {
         std::error_code ec;
-        const bool directoryExists = fs::is_directory(modDir(mod), ec);
-        // Do not discard metadata when storage cannot be inspected (e.g. permission or I/O error).
-        if (ec || directoryExists) return false;
+        const auto status = fs::status(modDir(mod), ec);
+
+        // A missing path means the mod was deleted. Other filesystem errors
+        // may indicate inaccessible storage, so preserve the metadata.
+        if (ec && ec != std::errc::no_such_file_or_directory &&
+            ec != std::errc::not_a_directory)
+            return false;
+        if (!ec && fs::is_directory(status)) return false;
         changedGames.insert(mod.game);
         log::warn("removed stale library entry for " + mod.name + " (" + mod.id + "): mod folder is missing");
         return true;
