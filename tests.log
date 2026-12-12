@@ -1,0 +1,119 @@
+-- The C compiler identification is GNU 13.3.0
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found PkgConfig: /usr/bin/pkg-config (found version "1.8.1")
+-- Checking for module 'libarchive'
+--   Found libarchive, version 3.7.2
+-- Found CURL: /usr/lib/x86_64-linux-gnu/libcurl.so (found version "8.5.0")
+-- Found ZLIB: /usr/lib/x86_64-linux-gnu/libz.so (found version "1.3")
+-- Configuring done (1.3s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/runner/work/Compendium-NX-Android/Compendium-NX-Android/build
+[1/30] Building CXX object CMakeFiles/mmcore.dir/source/core/crilayla.cpp.o
+[2/30] Building CXX object CMakeFiles/mmcore.dir/source/core/games.cpp.o
+[3/30] Building CXX object CMakeFiles/mmcore.dir/source/core/archive.cpp.o
+[4/30] Building CXX object CMakeFiles/mmcore.dir/source/core/cpk.cpp.o
+/home/runner/work/Compendium-NX-Android/Compendium-NX-Android/source/core/cpk.cpp:562:6: warning: ‘void mm::cpk::{anonymous}::copyRange(std::ifstream&, uint64_t, uint64_t, std::ofstream&, std::vector<char>&, const std::function<void(long unsigned int)>&)’ defined but not used [-Wunused-function]
+  562 | void copyRange(std::ifstream& in, uint64_t offset, uint64_t size, std::ofstream& out, std::vector<char>& buf,
+      |      ^~~~~~~~~
+/home/runner/work/Compendium-NX-Android/Compendium-NX-Android/source/core/cpk.cpp:471:22: warning: ‘std::vector<unsigned char> mm::cpk::{anonymous}::headerChunk(const std::vector<Prepared>&, const Layout&, const mm::cpk::BuildOptions&)’ defined but not used [-Wunused-function]
+  471 | std::vector<uint8_t> headerChunk(const std::vector<Prepared>& files, const Layout& l, const BuildOptions& o) {
+      |                      ^~~~~~~~~~~
+/home/runner/work/Compendium-NX-Android/Compendium-NX-Android/source/core/cpk.cpp:438:8: warning: ‘mm::cpk::{anonymous}::Layout mm::cpk::{anonymous}::layout(const std::vector<Prepared>&, uint16_t)’ defined but not used [-Wunused-function]
+  438 | Layout layout(const std::vector<Prepared>& files, uint16_t align) {
+      |        ^~~~~~
+/home/runner/work/Compendium-NX-Android/Compendium-NX-Android/source/core/cpk.cpp:362:23: warning: ‘std::vector<mm::cpk::{anonymous}::Prepared> mm::cpk::{anonymous}::prepare(const std::vector<mm::cpk::Source>&, const mm::cpk::BuildOptions&)’ defined but not used [-Wunused-function]
+  362 | std::vector<Prepared> prepare(const std::vector<Source>& sources, const BuildOptions& opts) {
+      |                       ^~~~~~~
+/home/runner/work/Compendium-NX-Android/Compendium-NX-Android/source/core/cpk.cpp:346:7: warning: ‘mm::cpk::{anonymous}::Table mm::cpk::{anonymous}::readChunk(std::ifstream&, uint64_t, const char*, uint64_t)’ defined but not used [-Wunused-function]
+  346 | Table readChunk(std::ifstream& in, uint64_t offset, const char* magic, uint64_t fileSize) {
+      |       ^~~~~~~~~
+[5/30] Building CXX object CMakeFiles/mmcore.dir/source/core/gamefiles.cpp.o
+[6/30] Building CXX object CMakeFiles/mmcore.dir/source/core/http_cronet.cpp.o
+[7/30] Building CXX object CMakeFiles/mmcore.dir/source/core/log.cpp.o
+[8/30] Building CXX object CMakeFiles/mmcore.dir/source/core/installer.cpp.o
+[9/30] Building CXX object CMakeFiles/mmcore.dir/source/core/md5.cpp.o
+[10/30] Building CXX object CMakeFiles/mmcore.dir/source/core/gamebanana.cpp.o
+[11/30] Building CXX object CMakeFiles/mmcore.dir/source/core/http_curl.cpp.o
+[12/30] Building CXX object CMakeFiles/mmcore.dir/source/core/compat.cpp.o
+[13/30] Building CXX object CMakeFiles/mmcore.dir/source/core/smm.cpp.o
+[14/30] Building CXX object CMakeFiles/mmcore.dir/source/core/util.cpp.o
+[15/30] Building CXX object CMakeFiles/mmcore.dir/source/core/persona_layout.cpp.o
+[16/30] Building CXX object CMakeFiles/mmcore.dir/source/core/cpktoolkit/crilayla.cpp.o
+[17/30] Building CXX object CMakeFiles/mmcore.dir/source/core/sysmodules.cpp.o
+[18/30] Building CXX object CMakeFiles/mmcore.dir/source/core/p5rcbt.cpp.o
+[19/30] Building CXX object CMakeFiles/comptests.dir/tests/main.cpp.o
+[20/30] Building CXX object CMakeFiles/mmcore.dir/source/core/cpktoolkit/utf.cpp.o
+/home/runner/work/Compendium-NX-Android/Compendium-NX-Android/source/core/cpktoolkit/utf.cpp:256:14: warning: ‘utf::Value utf::default_value_for(TypeId)’ defined but not used [-Wunused-function]
+  256 | static Value default_value_for(TypeId type) {
+      |              ^~~~~~~~~~~~~~~~~
+/home/runner/work/Compendium-NX-Android/Compendium-NX-Android/source/core/cpktoolkit/utf.cpp:129:17: warning: ‘uint32_t utf::find_string_offset(const std::vector<unsigned char>&, const std::string&)’ defined but not used [-Wunused-function]
+  129 | static uint32_t find_string_offset(const std::vector<uint8_t>& string_table, const std::string& str) {
+      |                 ^~~~~~~~~~~~~~~~~~
+[21/30] Building CXX object CMakeFiles/mmcore.dir/source/core/library.cpp.o
+[22/30] Building CXX object CMakeFiles/comptests.dir/tests/test_layout.cpp.o
+[23/30] Building CXX object CMakeFiles/comptests.dir/tests/test_misc.cpp.o
+[24/30] Building CXX object CMakeFiles/comptests.dir/tests/test_cpk.cpp.o
+[25/30] Building CXX object CMakeFiles/comptests.dir/tests/test_library.cpp.o
+[26/30] Building CXX object CMakeFiles/mmcore.dir/source/core/cpktoolkit/cpk.cpp.o
+[27/30] Building CXX object CMakeFiles/compcli.dir/tools/compcli.cpp.o
+[28/30] Linking CXX static library libmmcore.a
+[29/30] Linking CXX executable compcli
+[30/30] Linking CXX executable comptests
+ok   cpk: build and read back, sorted and aligned
+ok   cpk: the last source for a path wins, whatever its case
+ok   cpk: entries are copied from another archive verbatim
+ok   cpk: CRILAYLA entries decompress
+ok   cpk: compressed entries are extracted decompressed and copied as stored
+ok   cpk: damaged files are refused with a message
+ok   crilayla: optimized compressor round-trips varied data
+ok   layout: Aemulus package
+ok   layout: SimpleModManager / Atmosphère folders with a PATCH1.CPK and cheats
+ok   layout: Aemulus' unpacked output folder and CriPakTools' PATCH1.CPK_unpacked
+ok   layout: options in separate folders become separate choices
+ok   layout: files without their CPK folder go to BASE, or where the game has them
+ok   layout: Reloaded-II PC mods are adapted; their code is left out
+ok   layout: p5rcbt bind folders and CPKs
+ok   layout: nothing usable
+ok   layout: a PATCH1 folder to pack with cpkmakec (Persona 5's opening mod)
+ok   layout: folders named after the PC version's CPKs, SOUND_E, and PC tools in hidden folders
+ok   layout: more of the game's folders (BUSTUP, CUTIN, SOUND…) are recognized
+ok   layout: save files, exefs patches and emulator patches
+ok   layout: a file without any folder goes where the game has one with its name
+ok   library: mods build PATCH1.CPK; the one higher in the list wins
+ok   library: the game's own PATCH1 files are kept
+ok   library: a PATCH1.CPK copied by hand is backed up, restored, or imported
+ok   library: p5rcbt mode builds into p5r/bind and leaves PATCH1.CPK alone
+ok   library: a mod's EN/ or BASE/ file isn't hidden by a PATCH1/ copy below it
+ok   library: files earlier versions filed in the wrong folder move when the list is loaded
+ok   library: state survives a restart; updating a mod replaces its files
+ok   library: SD files that were there before come back
+ok   library: not enough space is caught before writing
+ok   library: mod folders use readable names while retaining unique IDs
+ok   library: old ID-only mod folders migrate without changing installed IDs
+ok   library: old Android import names lose the temporary timestamp prefix
+  FAIL /home/runner/work/Compendium-NX-Android/Compendium-NX-Android/tests/test_library.cpp:286: reloaded.find(record.id) == nullptr
+  FAIL /home/runner/work/Compendium-NX-Android/Compendium-NX-Android/tests/test_library.cpp:287: reloaded.mods(Game::P5R).empty()
+  FAIL /home/runner/work/Compendium-NX-Android/Compendium-NX-Android/tests/test_library.cpp:288: !fs::exists(env.sd / kPatch)
+FAIL library: missing mod folders are pruned on reload and active output is rebuilt
+ok   library: removing a mod still works after its folder was deleted manually
+ok   p5rcbt: settings file round trip
+ok   p5rcbt: GitHub release
+ok   game file list: finds a file's CPK folder
+ok   game file list: paths it has as they are, and bare file names
+ok   SimpleModManager mods are found on the SD card
+ok   GameBanana: P5R (Switch) list URL and saved responses parse
+ok   version checks know P5R's versions
+ok   log file: lines, and a new file once it's full
+ok   relative paths are worked out from the text, also for the Switch's sdmc: paths
+
+42/43 passed
